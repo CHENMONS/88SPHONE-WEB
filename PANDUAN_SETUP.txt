@@ -1,0 +1,42 @@
+PANDUAN LENGKAP 88SPHONE v7 — MODE LOKAL (OWNER) & AUTO-SYNC GOOGLE SHEETS VIA N8N
+===================================================================================
+
+A. FITUR UTAMA YANG SUDAH DIPERBARUI
+------------------------------------
+1. Testimoni dari Folder Google Drive:
+   - Tidak ada lagi form upload/hapus testimoni di website.
+   - Foto testimoni ditampilkan langsung dari folder Google Drive publik yang dikonfigurasi pada `DRIVE_TESTIMONI_FOLDER_URL` di `app.js`.
+2. Tambah, Edit, Hapus & Status Smartphone + Auto-Sync Google Sheets:
+   - Di Dashboard Owner -> Tab "2. Kelola Stok & Katalog", kamu bisa menambah unit baru, mengisi URL foto, klik **Edit** untuk mengubah harga/spek/deskripsi/foto, klik status **Ready / Terjual**, atau **Hapus**.
+   - Jika n8n terhubung, setiap aksi Tambah/Edit/Status langsung mengirim request (`add_product` / `update_product`) ke Google Sheets secara otomatis.
+3. Mode Deskripsi Unit & Penyembunyian Skor Kriteria SAW (C2-C5):
+   - Kartu produk di halaman pembeli kini tampil bersih (hanya menampilkan Harga, Ringkasan Spek, dan tombol **"Detail & Kondisi"** untuk membaca deskripsi lengkap kelengkapan & garansi).
+   - Grafik skor internal C2–C5 disembunyikan secara bawaan agar pembeli fokus pada spesifikasi unit. (Bisa diaktifkan kembali di Tab 3 Dashboard Owner jika diperlukan saat demo).
+
+B. STRUKTUR GOOGLE SHEETS (4 TAB) SAAT MIGRASI KE N8N
+------------------------------------------------------
+1. `Catalog`   : Nama_Perangkat | Kategori | Harga | Spesifikasi_Singkat | Deskripsi_Lengkap | C2 | C3 | C4 | C5 | Status | Foto_URL
+2. `Users`     : Email | Password | Nama | Role
+3. `Chats`     : Buyer_Email | Buyer_Name | Sender | Sender_Name | Pesan | Waktu
+4. `Testimoni` : arsip lama; website versi ini tidak lagi membaca/menulis testimoni dari tab ini.
+
+C. PERUBAHAN FITUR WEBSITE
+--------------------------
+1. Validasi formulir:
+   - Email login/daftar harus berformat email.
+   - Nama pendaftar 2–60 karakter dan kata sandi baru 8–72 karakter.
+   - Katalog memvalidasi nama, spesifikasi, rentang harga, bobot SAW 1–5, serta URL foto HTTPS.
+2. Foto katalog:
+   - Tambahkan kolom `Foto_URL` pada tab `Catalog` di Google Sheets.
+   - Isi kolom tersebut dengan URL foto HTTPS. Untuk foto Google Drive, file harus diatur ke akses "Siapa saja yang memiliki link".
+   - Form Dashboard Owner memiliki kolom URL Foto Produk. Kartu katalog akan menampilkan foto jika URL valid; jika kosong, ilustrasi perangkat tetap digunakan.
+3. Testimoni Google Drive:
+   - Tidak ada lagi form upload testimoni di website.
+   - Buat folder Google Drive untuk foto testimoni dan atur akses folder menjadi "Siapa saja yang memiliki link" -> "Viewer".
+   - Salin URL folder lengkap (termasuk `resourcekey` bila ada), lalu tempel ke konstanta `DRIVE_TESTIMONI_FOLDER_URL` di bagian paling atas `app.js`.
+   - Album akan ditampilkan melalui tampilan embed Google Drive. Jika folder belum publik atau ID belum diisi, album tidak dapat dimuat.
+4. Footer:
+   - Tahun hak cipta menggunakan tahun browser secara otomatis, jadi akan berubah tanpa edit tahunan.
+
+Catatan: perubahan pada workflow JSON perlu di-import ulang ke n8n dan workflow diaktifkan kembali. Pastikan header `Foto_URL` sudah dibuat di Google Sheets sebelum menguji tambah/edit katalog.
+

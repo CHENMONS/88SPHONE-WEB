@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>88Sphone — Jual Beli Ponsel & Tablet + Asisten Rekomendasi Pintar</title>
+  <meta name="description" content="Cari iPhone, Android, atau Tablet idaman sesuai anggaran & kebutuhan. Coba asisten rekomendasi pintar 88Sphone gratis, stok sinkron langsung, bisa COD area Medan." />
+  <meta name="theme-color" content="#059669" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="icon" href="logo-88sphone.png" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <a class="skip" href="#main">Lewati ke konten</a>
+
+  <!-- NOTIFIKASI TOAST -->
+  <div class="toast-stack" id="toastStack" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- BILAH NAVIGASI -->
+  <header class="navbar" id="topNavbar">
+    <div class="container nav-inner">
+      <a href="#" class="brand" id="navBrandHome" aria-label="88Sphone, ke beranda">
+        <img src="logo-88sphone.png" alt="Logo 88Sphone" class="brand-logo" />
+        <span class="brand-text">
+          <strong>88Sphone</strong>
+          <small>Storefront · Medan</small>
+        </span>
+      </a>
+
+      <nav class="nav-links" id="mainNavLinks" aria-label="Menu utama">
+        <button type="button" class="nav-link active" data-section="homeSection">Beranda</button>
+        <button type="button" class="nav-link" data-section="catalogSection">Katalog</button>
+        <button type="button" class="nav-link" data-section="testiSection">Testimoni</button>
+        <button type="button" class="nav-link hidden" id="navHowBtn" data-section="howSection">Cara Kerja</button>
+        <button type="button" class="nav-link hidden" id="navOwnerBtn" data-section="ownerSection">
+          Dasbor Pemilik <span class="count-dot hidden" id="ownerUnreadBadge">0</span>
+        </button>
+      </nav>
+
+      <div class="nav-actions">
+        <a href="https://wa.me/6288263088034?text=Halo%2088Sphone%2C%20saya%20mau%20tanya%20stok%20unit%20ready." target="_blank" rel="noopener noreferrer" class="btn-wa-nav" aria-label="Chat WhatsApp 88Sphone" title="WhatsApp 0882-6308-8034">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.16-.17.2-.35.22-.64.07-.3-.15-1.26-.46-2.39-1.48-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.6.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.61-.92-2.21-.24-.58-.49-.5-.67-.51-.17-.01-.37-.01-.57-.01-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.21 3.07c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.22 1.36.19 1.87.12.57-.08 1.76-.72 2-1.41.25-.7.25-1.29.17-1.41-.07-.13-.27-.2-.57-.35M12.05 21.8a9.87 9.87 0 0 1-5.03-1.38l-.36-.21-3.74.98 1-3.65-.24-.37a9.86 9.86 0 0 1-1.51-5.26c0-5.45 4.44-9.88 9.89-9.88 2.64 0 5.12 1.03 6.99 2.9a9.82 9.82 0 0 1 2.89 6.99c0 5.45-4.44 9.88-9.89 9.88M20.47 3.49A11.82 11.82 0 0 0 12.05 0C5.5 0 .16 5.34.16 11.89c0 2.1.55 4.14 1.59 5.95L.06 24l6.3-1.65a11.88 11.88 0 0 0 5.68 1.45h.01c6.55 0 11.89-5.34 11.89-11.89 0-3.18-1.24-6.16-3.48-8.41"/></svg>
+          <span>WhatsApp</span>
+        </a>
+        <span class="user-chip hidden" id="navUserBadge"></span>
+        <button type="button" class="btn btn-ghost btn-sm" id="btnOpenAuth">Masuk / Daftar</button>
+        <button type="button" class="btn btn-ghost btn-sm hidden" id="btnLogout">Keluar</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- BANNER STATUS LURING (HANYA MUNCUL SAAT OFFLINE) -->
+  <div class="offline-banner hidden" id="offlineBanner" role="status">
+    <div class="container offline-banner-inner">
+      <span id="offlineBannerText">Peladen sedang sibuk. Menampilkan katalog tersimpan sementara — konfirmasi stok & harga via WhatsApp.</span>
+      <a href="https://wa.me/6288263088034?text=Halo%2088Sphone%2C%20saya%20mau%20cek%20stok%20terbaru." target="_blank" rel="noopener noreferrer" class="offline-wa-link">Chat WhatsApp</a>
+    </div>
+  </div>
+
+  <!-- JENDELA PENGATURAN PELADEN (KHUSUS PEMILIK) -->
+  <div class="modal-backdrop hidden" id="backendModal">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="backendTitle">
+      <button type="button" class="modal-close" data-close="backendModal" aria-label="Tutup">&times;</button>
+      <h2 id="backendTitle">Koneksi Peladen Data</h2>
+      <p class="muted" id="backendDesc"></p>
+      <form id="backendForm" class="form">
+        <div class="field">
+          <label for="n8nUrlInput">Alamat Kait Web n8n (Produksi)</label>
+          <input type="url" id="n8nUrlInput" placeholder="https://n8n-kamu/webhook/88sphone-api" autocomplete="off" />
+          <small class="muted">Terhubung langsung ke Google Sheets melalui n8n.</small>
+        </div>
+        <p class="form-msg" id="backendMsg" role="status"></p>
+        <div class="row-gap">
+          <button type="submit" class="btn btn-primary">Simpan &amp; Uji Koneksi</button>
+          <button type="button" class="btn btn-ghost" id="btnRetryProbe">Muat Ulang Data</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- JENDELA MASUK & DAFTAR -->
+  <div class="modal-backdrop hidden" id="authModal">
+    <div class="modal-card auth" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+      <button type="button" class="modal-close" data-close="authModal" aria-label="Tutup">&times;</button>
+      <img src="logo-88sphone.png" alt="88Sphone" class="auth-logo" />
+      <h2 id="authTitle">Masuk ke 88Sphone</h2>
+      <p class="muted" id="authSubtitle">Asisten rekomendasi dapat dicoba gratis tanpa akun. Masuk untuk mengobrol langsung dengan penjual dan menyimpan riwayat pesan.</p>
+
+      <div class="seg" role="tablist">
+        <button type="button" class="seg-btn active" id="tabLogin" role="tab" aria-selected="true">Masuk</button>
+        <button type="button" class="seg-btn" id="tabRegister" role="tab" aria-selected="false">Daftar Akun</button>
+      </div>
+
+      <form id="loginForm" class="form">
+        <div class="field">
+          <label for="loginEmail">Surel</label>
+          <input type="email" id="loginEmail" placeholder="nama@surel.com" required maxlength="254" autocomplete="username" />
+        </div>
+        <div class="field">
+          <label for="loginPass">Kata sandi</label>
+          <div class="pw-wrap">
+            <input type="password" id="loginPass" placeholder="Masukkan kata sandi" required autocomplete="current-password" />
+            <button type="button" class="pw-toggle" data-pw-target="loginPass" aria-label="Tampilkan kata sandi">Lihat</button>
+          </div>
+        </div>
+        <p class="form-msg err" id="loginError" role="alert"></p>
+        <button type="submit" class="btn btn-primary full" id="btnLoginSubmit">Masuk</button>
+      </form>
+
+      <form id="registerForm" class="form hidden">
+        <div class="field">
+          <label for="regName">Nama lengkap</label>
+          <input type="text" id="regName" placeholder="Nama kamu" required minlength="2" maxlength="60" autocomplete="name" />
+        </div>
+        <div class="field">
+          <label for="regEmail">Surel</label>
+          <input type="email" id="regEmail" placeholder="andi@gmail.com" required maxlength="254" autocomplete="username" />
+        </div>
+        <div class="field">
+          <label for="regPass">Kata sandi</label>
+          <div class="pw-wrap">
+            <input type="password" id="regPass" placeholder="Minimal 8 karakter" required minlength="8" maxlength="72" autocomplete="new-password" />
+            <button type="button" class="pw-toggle" data-pw-target="regPass" aria-label="Tampilkan kata sandi">Lihat</button>
+          </div>
+        </div>
+        <p class="form-msg err" id="regError" role="alert"></p>
+        <button type="submit" class="btn btn-primary full" id="btnRegSubmit">Buat Akun Gratis</button>
+      </form>
+    </div>
+  </div>
+
+  <main id="main">
+    <!-- ================= BERANDA ================= -->
+    <section id="homeSection" class="page-section">
+      <div class="hero">
+        <div class="hero-mesh" aria-hidden="true"></div>
+        <div class="container hero-grid">
+          <div class="hero-copy">
+            <span class="hero-pill">
+              <span class="pulse-dot" aria-hidden="true"></span>
+              Asisten Pintar SAW · Stok Langsung · COD Medan
+            </span>
+            <h1>Temukan ponsel &amp; tablet terbaik dalam <span class="text-gradient">tiga langkah.</span></h1>
+            <p class="lead">
+              Pilih jenis perangkat (iOS, Android, atau Tablet), sesuaikan anggaran, dan tentukan prioritasmu. Asisten 88Sphone merekomendasikan <strong>3 unit tersedia</strong> paling pas — gratis tanpa perlu login.
+            </p>
+            <div class="hero-ctas">
+              <button type="button" class="btn btn-primary btn-lg" id="heroStartChatBtn">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                <span>Coba Asisten Gratis</span>
+              </button>
+              <button type="button" class="btn btn-ghost btn-lg" id="heroBtnAllProducts">Lihat Katalog</button>
+            </div>
+
+            <div class="hero-wa-line">
+              Atau tanya cepat via WhatsApp:
+              <a href="https://wa.me/6288263088034?text=Halo%2088Sphone%2C%20saya%20mau%20tanya%20rekomendasi%20HP." target="_blank" rel="noopener noreferrer">
+                <strong>0882-6308-8034</strong> →
+              </a>
+            </div>
+
+            <ul class="facts">
+              <li>
+                <span class="fact-ico" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+                </span>
+                <div>
+                  <strong>Unit asli &amp; bergaransi</strong>
+                  <span>Lolos cek menyeluruh sebelum dijual</span>
+                </div>
+              </li>
+              <li>
+                <span class="fact-ico" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                </span>
+                <div>
+                  <strong>COD area Medan</strong>
+                  <span>Cek fisik sepuasnya sebelum bayar</span>
+                </div>
+              </li>
+              <li>
+                <span class="fact-ico" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                </span>
+                <div>
+                  <strong>Rekomendasi objektif</strong>
+                  <span>Perhitungan skor SAW otomatis</span>
+                </div>
+              </li>
+            </ul>
+          </div>
+
+          <div class="hero-stage">
+            <div class="float-badge fb-top" aria-hidden="true">
+              <span class="fb-ico">✓</span>
+              <div><strong>QC Ketat 88Sphone</strong><small>Kondisi jujur &amp; transparan</small></div>
+            </div>
+            <div class="phone" id="heroPhoneDemo" role="button" tabindex="0" aria-label="Buka asisten rekomendasi 88Sphone" title="Klik untuk mencoba asisten langsung">
+              <div class="phone-notch"></div>
+              <div class="phone-head">
+                <img src="logo-88sphone.png" alt="" />
+                <div>
+                  <strong>Asisten 88Sphone</strong>
+                  <small><span class="live-dot"></span>Aktif · Tanpa Login</small>
+                </div>
+              </div>
+              <div class="phone-feed" id="demoFeed"></div>
+              <div class="phone-lock">
+                <span>Klik untuk mencoba langsung →</span>
+              </div>
+            </div>
+            <div class="float-badge fb-bot" aria-hidden="true">
+              <span class="fb-ico star">★</span>
+              <div><strong>3 Pilihan Terbaik</strong><small>Disesuaikan anggaranmu</small></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="container">
+          <div class="section-head center">
+            <span class="eyebrow">Alur Mudah</span>
+            <h2>Cara Memakai Asisten</h2>
+            <p class="muted">Tiga langkah cepat, kurang dari satu menit untuk menemukan unit paling cocok.</p>
+          </div>
+          <ol class="steps">
+            <li>
+              <span class="step-n">01</span>
+              <h3>Pilih jenis perangkat</h3>
+              <p>Tentukan preferensi perangkatmu: iOS (iPhone), Android, Tablet, atau tampilkan semua pilihan ready.</p>
+            </li>
+            <li>
+              <span class="step-n">02</span>
+              <h3>Atur anggaran &amp; prioritas</h3>
+              <p>Pilih rentang dana dan kebutuhan utama seperti Permainan, Kamera, Baterai Awet, Kerja, atau Sunting Video.</p>
+            </li>
+            <li>
+              <span class="step-n">03</span>
+              <h3>Dapat 3 terbaik &amp; hubungi toko</h3>
+              <p>Bandingkan tiga unit teratas, lalu langsung lanjut chat di web atau WhatsApp 0882-6308-8034.</p>
+            </li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="section alt">
+        <div class="container">
+          <div class="section-head split">
+            <div>
+              <span class="eyebrow">Stok Ready</span>
+              <h2>Unit Pilihan Minggu Ini</h2>
+              <p class="muted">Stok tersedia pilihan 88Sphone lengkap dengan spesifikasi dan kondisi unit.</p>
+            </div>
+            <button type="button" class="btn btn-ghost" id="btnShowAllFromHome">Lihat Semua Produk →</button>
+          </div>
+          <div class="product-grid" id="featuredProductGrid"></div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="container">
+          <div class="section-head split">
+            <div>
+              <span class="eyebrow">Kepercayaan Pembeli</span>
+              <h2>Kata Pembeli 88Sphone</h2>
+              <p class="muted">Dokumentasi transaksi nyata dari pembeli ponsel pintar dan tablet kami.</p>
+            </div>
+            <button type="button" class="btn btn-ghost" id="btnGoTesti">Semua Testimoni →</button>
+          </div>
+          <div class="testi-masonry" id="homeTestiGrid"></div>
+        </div>
+      </div>
+
+      <!-- CTA PENUTUP BERANDA -->
+      <div class="container cta-wrap">
+        <div class="cta-banner">
+          <div>
+            <h2>Bingung pilih HP sesuai budget?</h2>
+            <p>Coba asisten pintar kami atau konsultasi langsung dengan admin 88Sphone area Medan — fast response!</p>
+          </div>
+          <div class="row-gap">
+            <button type="button" class="btn btn-white btn-lg" id="ctaStartAssistant">Mulai Konsultasi</button>
+            <a href="https://wa.me/6288263088034?text=Halo%2088Sphone%2C%20saya%20mau%20konsultasi%20unit%20HP." target="_blank" rel="noopener noreferrer" class="btn btn-wa-solid btn-lg">WhatsApp 0882-6308-8034</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= KATALOG ================= -->
+    <section id="catalogSection" class="page-section hidden">
+      <div class="container section">
+        <div class="section-head split">
+          <div>
+            <span class="eyebrow">Etalase Lengkap</span>
+            <h1 class="h2">Katalog 88Sphone</h1>
+            <p class="muted">Pilihan ponsel Android, iOS (iPhone), dan Tablet berkualitas siap pakai serta bergaransi.</p>
+          </div>
+          <span class="catalog-count-pill" id="catalogResultCount">Memuat katalog...</span>
+        </div>
+
+        <div class="filters-bar">
+          <div class="filters-left">
+            <div class="chips" id="catChips" role="group" aria-label="Saring Jenis Perangkat">
+              <button type="button" class="chip active" data-kat="all">Semua</button>
+              <button type="button" class="chip" data-kat="Android">Android</button>
+              <button type="button" class="chip" data-kat="iOS">iOS</button>
+              <button type="button" class="chip" data-kat="Tablet">Tablet</button>
+            </div>
+            <div class="chips" id="stChips" role="group" aria-label="Status">
+              <button type="button" class="chip active" data-st="all">Semua status</button>
+              <button type="button" class="chip" data-st="Ready">Tersedia</button>
+              <button type="button" class="chip" data-st="Terjual">Terjual</button>
+            </div>
+          </div>
+
+          <div class="filters-right">
+            <div class="search-wrap">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input type="search" id="searchProduct" placeholder="Cari tipe, merek, atau cip..." aria-label="Cari produk" />
+            </div>
+            <select id="sortProduct" aria-label="Urutkan">
+              <option value="default">Urutan katalog</option>
+              <option value="asc">Harga terendah</option>
+              <option value="desc">Harga tertinggi</option>
+            </select>
+
+            <div class="view-toggle" id="catalogViewToggle" role="group" aria-label="Mode tampilan katalog">
+              <button type="button" class="view-btn active" data-view="grid" title="Tampilan Kotak" aria-label="Tampilan Kotak">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
+                <span>Kotak</span>
+              </button>
+              <button type="button" class="view-btn" data-view="list" title="Tampilan Daftar" aria-label="Tampilan Daftar">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+                <span>Daftar</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="product-grid" id="allProductGrid"></div>
+      </div>
+    </section>
+
+    <!-- ================= TESTIMONI ================= -->
+    <section id="testiSection" class="page-section hidden">
+      <div class="container section">
+        <div class="section-head split">
+          <div>
+            <span class="eyebrow">Bukti Transaksi</span>
+            <h1 class="h2">Galeri Testimoni 88Sphone</h1>
+            <p class="muted">Dokumentasi serah terima dan kepuasan pembeli kami. Tekan foto untuk memperbesar.</p>
+          </div>
+          <span class="testi-pill-badge">✓ Terverifikasi 88Sphone</span>
+        </div>
+
+        <div class="testi-masonry" id="testiGalleryGrid"></div>
+
+        <div class="testi-footer-count" id="testiTotalCount">
+          Total <strong>0</strong> transaksi
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= CARA KERJA (KHUSUS PEMILIK) ================= -->
+    <section id="howSection" class="page-section hidden">
+      <div class="container section how">
+        <div class="section-head">
+          <span class="eyebrow">Dokumentasi Sistem</span>
+          <h1 class="h2">Cara Asisten Menghitung Rekomendasi</h1>
+          <p class="muted">Semua hasil dihitung secara matematis dengan metode Simple Additive Weighting (SAW) dari stok yang tersedia.</p>
+        </div>
+
+        <div class="how-grid">
+          <article class="card-box">
+            <h3>Metode SAW dengan Bobot Dinamis</h3>
+            <p>Unit yang tersedia, sesuai jenis perangkat pilihan, dan masuk rentang anggaran diberi nilai pada lima kriteria. Nilai dinormalisasi ke skala 0–1, dikalikan bobot profil, lalu dijumlahkan.</p>
+            <div class="formula">
+              <code>Keuntungan (C2–C5): r = x / x<sub>maks</sub></code>
+              <code>Biaya (C1 Harga): r = x<sub>min</sub> / x</code>
+              <code>Skor Akhir: V<sub>i</sub> = Σ (w<sub>j</sub> × r<sub>ij</sub>)</code>
+            </div>
+            <p class="muted small">Bobot berubah otomatis mengikuti 8 profil kebutuhan yang dipilih di obrolan.</p>
+          </article>
+
+          <article class="card-box">
+            <h3>Matriks Bobot 8 Profil Kebutuhan</h3>
+            <div class="table-wrap">
+              <table class="tbl" id="weightTable"></table>
+            </div>
+          </article>
+        </div>
+
+        <article class="card-box wide">
+          <h3>Arsitektur Integrasi n8n + Google Sheets</h3>
+          <p class="muted">Sistem memisahkan antarmuka pengguna dengan penyimpanan dan pemrosesan data di peladen n8n.</p>
+          <div class="table-wrap" style="margin-top:12px;">
+            <table class="tbl compare">
+              <thead><tr><th>Komponen</th><th>Mode Cadangan (Peramban)</th><th>Mode Terintegrasi (n8n + Google Sheets)</th></tr></thead>
+              <tbody>
+                <tr><th>Tempat perhitungan SAW</th><td>Otomatis dipakai jika n8n luring</td><td>Di peladen n8n untuk semua filter platform (iOS/Android/Tablet/Semua)</td></tr>
+                <tr><th>Katalog &amp; foto produk</th><td>Tersimpan sementara di cache browser</td><td>Dibaca langsung dari Google Sheets &amp; tautan Google Drive</td></tr>
+                <tr><th>Akun &amp; sesi</th><td>Autentikasi selalu wajib melalui n8n</td><td>Token sesi tersimpan di Google Sheets &amp; dibersihkan berkala</td></tr>
+                <tr><th>Obrolan pembeli &amp; pemilik</th><td>Pengunjung tetap bisa chat via WhatsApp</td><td>Sinkron dua arah antara ponsel pembeli dan dasbor pemilik</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="muted small" id="howModeNote" style="margin-top:10px;"></p>
+        </article>
+      </div>
+    </section>
+
+    <!-- ================= DASBOR PEMILIK ================= -->
+    <section id="ownerSection" class="page-section hidden">
+      <div class="container section">
+        <div class="section-head split">
+          <div>
+            <span class="eyebrow">Panel Admin</span>
+            <h1 class="h2">Dasbor Pemilik 88Sphone</h1>
+            <p class="muted">Kelola pesan pembeli, perbarui katalog stok secara langsung, dan pantau koneksi peladen n8n.</p>
+          </div>
+          <button type="button" class="status-pill" id="backendModeBadge" aria-haspopup="dialog" title="Pengaturan Koneksi n8n">
+            <span class="dot"></span><span id="backendModeText">Memeriksa...</span>
+          </button>
+        </div>
+
+        <!-- RINGKASAN KPI PEMILIK -->
+        <div class="kpi-grid" aria-label="Ringkasan toko">
+          <div class="kpi-card">
+            <span class="kpi-label">Total Unit Katalog</span>
+            <strong class="kpi-value" id="kpiTotalProd">0</strong>
+          </div>
+          <div class="kpi-card ok">
+            <span class="kpi-label">Stok Tersedia (Ready)</span>
+            <strong class="kpi-value" id="kpiReadyProd">0</strong>
+          </div>
+          <div class="kpi-card muted-card">
+            <span class="kpi-label">Unit Terjual / Booking</span>
+            <strong class="kpi-value" id="kpiSoldProd">0</strong>
+          </div>
+          <div class="kpi-card warn">
+            <span class="kpi-label">Pesan Belum Dibaca</span>
+            <strong class="kpi-value" id="kpiUnreadChat">0</strong>
+          </div>
+        </div>
+
+        <div class="owner-tabs" role="tablist">
+          <button type="button" class="owner-tab active" data-otab="ownerTabInbox">1. Kotak Masuk Pembeli</button>
+          <button type="button" class="owner-tab" data-otab="ownerTabStock">2. Kelola Stok &amp; Katalog</button>
+          <button type="button" class="owner-tab" data-otab="ownerTabN8n">3. Koneksi n8n &amp; Pengaturan</button>
+        </div>
+
+        <!-- TAB 1: KOTAK MASUK PEMBELI -->
+        <div id="ownerTabInbox" class="owner-pane">
+          <div class="owner-box">
+            <aside class="owner-side" aria-label="Daftar percakapan">
+              <div class="owner-side-head">Percakapan Masuk</div>
+              <div id="ownerThreadList" class="thread-list"></div>
+            </aside>
+            <div class="owner-main">
+              <div class="owner-top" id="ownerActiveTitle">Pilih percakapan di sebelah kiri</div>
+              <div class="feed" id="ownerChatFeed"></div>
+              <div class="canned" id="ownerCanned">
+                <button type="button" class="chip" data-t="Unit masih tersedia, kak. Mau dicek bersama dulu sebelum bertemu?">Masih tersedia</button>
+                <button type="button" class="chip" data-t="Bisa COD area Medan. Kakak maunya hari dan jam berapa?">Jadwal COD</button>
+                <button type="button" class="chip" data-t="Boleh, nanti kami kirim foto dan video unitnya ya.">Kirim foto unit</button>
+                <button type="button" class="chip" data-t="Bisa lanjut ngobrol cepat di WhatsApp kami ya kak: 0882-6308-8034">Arahkan ke WA</button>
+              </div>
+              <form class="composer" id="ownerReplyForm">
+                <input type="text" id="ownerReplyInput" placeholder="Tulis balasan sebagai Pemilik 88Sphone" disabled autocomplete="off" aria-label="Balasan pemilik" />
+                <button type="submit" class="btn btn-primary" id="ownerReplyBtn" disabled>Balas</button>
+              </form>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: KELOLA STOK & KATALOG -->
+        <div id="ownerTabStock" class="owner-pane hidden">
+          <div class="owner-stock-grid">
+            <form id="ownerAddProdForm" class="form card-box">
+              <div class="section-head split" style="margin-bottom:4px;">
+                <h3 id="ownerProdFormTitle">Tambah Unit Baru</h3>
+                <button type="button" class="btn btn-ghost btn-sm hidden" id="btnCancelEditProd">Batal Ubah</button>
+              </div>
+              <p class="muted small">Otomatis tersimpan ke Google Sheets melalui alur kerja n8n. Nama produk sekarang dapat diubah langsung.</p>
+              <input type="hidden" id="opEditIndex" value="-1" />
+              <div class="field">
+                <label for="opNama">Nama Perangkat</label>
+                <input type="text" id="opNama" placeholder="Contoh: iPhone 13 128GB / Samsung A55 5G" required minlength="3" maxlength="100" />
+              </div>
+              <div class="grid-2">
+                <div class="field">
+                  <label for="opKategori">Jenis Perangkat</label>
+                  <select id="opKategori">
+                    <option value="Android">Android</option>
+                    <option value="iOS">iOS</option>
+                    <option value="Tablet">Tablet</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="opHarga">Harga Jual (Rp)</label>
+                  <input type="number" id="opHarga" placeholder="4599000" min="100000" max="1000000000" step="1000" required />
+                </div>
+              </div>
+              <div class="field">
+                <label for="opSpek">Ringkasan Spesifikasi (Tampil di Kartu)</label>
+                <input type="text" id="opSpek" placeholder="Dimensity 8300-Ultra, 12/512GB, 5000mAh 67W" required minlength="5" maxlength="240" />
+              </div>
+              <div class="field">
+                <label for="opDeskripsi">Deskripsi Lengkap (Kondisi, Kelengkapan, Garansi)</label>
+                <textarea id="opDeskripsi" rows="3" maxlength="1200" placeholder="Contoh: Unit mulus 98% tanpa minus, kelengkapan dus dan charger asli, garansi toko 7 hari, siap COD Medan."></textarea>
+              </div>
+              <div class="field">
+                <label for="opFotoUrl">Tautan Foto Google Drive (opsional)</label>
+                <input type="url" id="opFotoUrl" maxlength="2048" placeholder="https://drive.google.com/file/d/ID_FOTO/view?usp=sharing" autocomplete="url" />
+                <small class="muted">Pastikan akses berkas: <b>Siapa saja yang memiliki tautan</b>. Jika gagal dimuat, web otomatis menampilkan ilustrasi cadangan.</small>
+              </div>
+              <div class="field">
+                <label>Bobot Kriteria Internal SAW (1–5) <small class="muted">(Disembunyikan dari pembeli)</small></label>
+                <div class="grid-4">
+                  <div class="field"><label for="opC2">C2 Performa</label><input type="number" id="opC2" min="1" max="5" value="4" required /></div>
+                  <div class="field"><label for="opC3">C3 Baterai</label><input type="number" id="opC3" min="1" max="5" value="4" required /></div>
+                  <div class="field"><label for="opC4">C4 Kamera</label><input type="number" id="opC4" min="1" max="5" value="4" required /></div>
+                  <div class="field"><label for="opC5">C5 Fitur</label><input type="number" id="opC5" min="1" max="5" value="4" required /></div>
+                </div>
+              </div>
+              <p class="form-msg" id="ownerStockSyncMsg"></p>
+              <button type="submit" class="btn btn-primary full" id="btnSubmitProdForm">Simpan Unit ke Katalog</button>
+            </form>
+
+            <div class="card-box">
+              <div class="section-head split" style="margin-bottom:12px;">
+                <div>
+                  <h3>Daftar Stok Aktif (<span id="ownerStockCount">0</span> Unit)</h3>
+                  <p class="muted small">Tekan status Tersedia/Terjual untuk mengubah cepat, atau tekan Ubah untuk edit nama, harga, foto, &amp; deskripsi.</p>
+                </div>
+                <div class="row-gap">
+                  <button type="button" class="btn btn-ghost btn-sm" id="btnRefreshCatalog">Segarkan</button>
+                  <button type="button" class="btn btn-ghost btn-sm" id="btnExportCatalogCsv">Unduh CSV</button>
+                </div>
+              </div>
+              <div class="table-wrap">
+                <table class="tbl" id="ownerStockTable">
+                  <thead>
+                    <tr>
+                      <th>Perangkat &amp; Deskripsi</th>
+                      <th>Jenis</th>
+                      <th class="num">Harga</th>
+                      <th>Skor SAW</th>
+                      <th>Status</th>
+                      <th>Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody id="ownerStockTbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3: KONEKSI N8N & PENGATURAN -->
+        <div id="ownerTabN8n" class="owner-pane hidden">
+          <div class="how-grid equal-cols">
+            <div class="card-box">
+              <h3>Jembatan Integrasi n8n + Google Sheets</h3>
+              <p class="muted small">Hubungkan web ke alamat produksi kait web n8n untuk membaca dan menyimpan data katalog, akun, serta percakapan di Google Sheets.</p>
+              <form id="ownerN8nInlineForm" class="form" style="margin-top:12px;">
+                <div class="field">
+                  <label for="ownerN8nUrl">Alamat Produksi Kait Web n8n</label>
+                  <input type="url" id="ownerN8nUrl" placeholder="https://n8n-domain-kamu.com/webhook/88sphone-api" />
+                </div>
+                <p class="form-msg" id="ownerN8nMsg"></p>
+                <div class="row-gap">
+                  <button type="submit" class="btn btn-primary">Hubungkan &amp; Uji n8n</button>
+                </div>
+              </form>
+
+              <div class="folder-input-box">
+                <h3>Galeri Testimoni (Google Apps Script)</h3>
+                <p class="muted small">Tekan tombol di bawah jika baru saja menambahkan foto baru ke folder testimoni Google Drive.</p>
+                <form id="ownerTestiFolderForm" class="form" style="margin-top:10px;">
+                  <p class="form-msg" id="ownerTestiFolderMsg"></p>
+                  <button type="submit" class="btn btn-ghost">Segarkan Foto Testimoni</button>
+                </form>
+              </div>
+            </div>
+
+            <div class="card-box">
+              <h3>Pengaturan Etalase &amp; Log Pengukuran</h3>
+              <p class="muted small">Atur apakah nilai kriteria internal SAW (C2–C5) ditampilkan di kartu produk pembeli atau disembunyikan.</p>
+              <label class="toggle-check">
+                <input type="checkbox" id="chkShowScoresBuyer" />
+                <span>Tampilkan grafik skor kriteria internal (C2–C5) di kartu katalog pembeli</span>
+              </label>
+              <hr class="soft-hr" />
+              <h3>Catatan Pengukuran Waktu Respons</h3>
+              <p class="muted small">Setiap rekomendasi SAW (termasuk filter iOS, Android, Tablet) kini diproses ke n8n dan dicatat otomatis untuk bahan evaluasi/skripsi.</p>
+              <div id="ownerLogSummary" class="log-summary"></div>
+              <div class="row-gap">
+                <button type="button" class="btn btn-primary" id="ownerExportLogCsv">Unduh CSV Pengukuran</button>
+                <button type="button" class="btn btn-ghost" id="ownerClearLogBtn">Bersihkan Catatan</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ================= ASISTEN OBROLAN MENGAMBANG ================= -->
+  <button type="button" class="fab" id="chatFab" aria-label="Buka asisten 88Sphone">
+    <span class="fab-pulse" aria-hidden="true"></span>
+    <img src="logo-88sphone.png" alt="" />
+    <span class="fab-label">Tanya asisten</span>
+    <span class="count-dot hidden" id="fabBadge">1</span>
+  </button>
+
+  <div class="chat-widget hidden" id="floatingChatWidget" role="dialog" aria-label="Asisten 88Sphone">
+    <div class="cw-head" id="fcHeaderBar">
+      <img src="logo-88sphone.png" alt="" class="cw-avatar" />
+      <div class="cw-title">
+        <strong>Asisten 88Sphone</strong>
+        <small id="fcStatusText">Siap membantu · Gratis</small>
+      </div>
+      <div class="cw-controls">
+        <button type="button" class="icon-btn" id="btnResetBotFlow" title="Ulangi dari awal" aria-label="Ulangi dari awal">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>
+        </button>
+        <button type="button" class="icon-btn" id="btnToggleMax" title="Perbesar" aria-label="Perbesar">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+        </button>
+        <button type="button" class="icon-btn" id="btnToggleMin" title="Perkecil" aria-label="Perkecil">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="cw-main">
+      <div class="feed" id="buyerChatFeed" aria-live="polite"></div>
+      <div class="quick" id="buyerQuick"></div>
+      <div class="guest-bar hidden" id="guestChatBar">
+        <span>Masuk untuk chat langsung di web, atau lanjut via WhatsApp.</span>
+        <div class="guest-bar-actions">
+          <button type="button" class="guest-link-btn" id="btnGuestLoginPrompt">Masuk / Daftar</button>
+          <a href="https://wa.me/6288263088034?text=Halo%2088Sphone%2C%20saya%20baru%20coba%20asisten%20di%20web%20dan%20ingin%20tanya%20unit." target="_blank" rel="noopener noreferrer" class="guest-wa-btn">WhatsApp</a>
+        </div>
+      </div>
+      <form class="composer" id="buyerChatForm">
+        <input type="text" id="buyerChatInput" placeholder="" disabled autocomplete="off" aria-label="Pesan untuk penjual" />
+        <button type="submit" class="btn btn-primary" id="buyerChatSend" disabled>Kirim</button>
+      </form>
+    </div>
+
+    <aside class="cw-side" id="cwSide" aria-label="Detail perhitungan"></aside>
+  </div>
+
+  <!-- JENDELA DETAIL & KONDISI PRODUK -->
+  <div class="modal-backdrop hidden" id="prodDetailModal">
+    <div class="modal-card prod-modal" role="dialog" aria-modal="true" aria-labelledby="pdTitle">
+      <button type="button" class="modal-close" data-close="prodDetailModal" aria-label="Tutup">&times;</button>
+      <div id="pdPhotoWrap" class="pd-photo-wrap hidden">
+        <img id="pdPhotoImg" src="" alt="Foto produk" referrerpolicy="no-referrer" />
+        <span class="pd-zoom-hint">Klik foto untuk perbesar</span>
+      </div>
+      <div class="row-gap">
+        <span class="badge static" id="pdKat">Android</span>
+        <span class="badge stock static" id="pdStatus">Tersedia</span>
+      </div>
+      <h2 id="pdTitle" style="margin-top:10px;">Nama Perangkat</h2>
+      <div class="prod-price pd-price-lg" id="pdPrice">Rp 0</div>
+      <div class="pd-box">
+        <strong>Ringkasan Spesifikasi</strong>
+        <p id="pdSpek" class="muted"></p>
+      </div>
+      <div class="pd-box">
+        <strong>Deskripsi Kondisi &amp; Kelengkapan</strong>
+        <p id="pdDesc" style="white-space:pre-line;"></p>
+      </div>
+      <div class="pd-trust-strip">
+        <span>✓ Cek fisik COD Medan</span>
+        <span>✓ Garansi toko</span>
+        <span>✓ Respon cepat</span>
+      </div>
+      <div class="pd-actions-grid">
+        <button type="button" class="btn btn-primary" id="pdAskBotBtn">Tanya di Asisten</button>
+        <a href="https://wa.me/6288263088034" target="_blank" rel="noopener noreferrer" class="btn btn-wa-solid" id="pdWaBtn">Chat WhatsApp</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- PRATINJAU FOTO LAYAR PENUH -->
+  <div class="lightbox hidden" id="testiLightbox" role="dialog" aria-modal="true" aria-label="Pratinjau foto">
+    <button type="button" class="lb-close" id="lbClose" aria-label="Tutup">&times;</button>
+    <button type="button" class="lb-nav lb-prev" id="lbPrev" aria-label="Foto sebelumnya">&#10094;</button>
+    <figure class="lb-figure">
+      <img id="lbImage" src="" alt="Bukti transaksi 88Sphone" />
+      <figcaption id="lbCaption"></figcaption>
+    </figure>
+    <button type="button" class="lb-nav lb-next" id="lbNext" aria-label="Foto berikutnya">&#10095;</button>
+  </div>
+
+  <!-- FOOTER -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <img src="logo-88sphone.png" alt="Logo 88Sphone" />
+        <div>
+          <strong>88Sphone</strong>
+          <p>Jual beli &amp; tukar tambah ponsel pintar, tablet, dan gadget berkualitas. Melayani cek fisik &amp; COD area Medan.</p>
+        </div>
+      </div>
+      <div class="footer-meta">
+        <div class="footer-socials">
+          <a href="https://wa.me/6288263088034?text=Halo%2088Sphone%2C%20saya%20mau%20tanya%20unit%20ready." target="_blank" rel="noopener noreferrer" class="social-link">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.16-.17.2-.35.22-.64.07-.3-.15-1.26-.46-2.39-1.48-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.6.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.61-.92-2.21-.24-.58-.49-.5-.67-.51-.17-.01-.37-.01-.57-.01-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.21 3.07c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.22 1.36.19 1.87.12.57-.08 1.76-.72 2-1.41.25-.7.25-1.29.17-1.41-.07-.13-.27-.2-.57-.35M12.05 21.8a9.87 9.87 0 0 1-5.03-1.38l-.36-.21-3.74.98 1-3.65-.24-.37a9.86 9.86 0 0 1-1.51-5.26c0-5.45 4.44-9.88 9.89-9.88 2.64 0 5.12 1.03 6.99 2.9a9.82 9.82 0 0 1 2.89 6.99c0 5.45-4.44 9.88-9.89 9.88M20.47 3.49A11.82 11.82 0 0 0 12.05 0C5.5 0 .16 5.34.16 11.89c0 2.1.55 4.14 1.59 5.95L.06 24l6.3-1.65a11.88 11.88 0 0 0 5.68 1.45h.01c6.55 0 11.89-5.34 11.89-11.89 0-3.18-1.24-6.16-3.48-8.41"/></svg>
+            <span>WhatsApp 0882-6308-8034</span>
+          </a>
+          <a href="https://www.instagram.com/88sphone?fqnt=MWNub3R1ZzUxbjVlZw==" target="_blank" rel="noopener noreferrer" class="social-link">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
+            <span>Instagram @88sphone</span>
+          </a>
+          <a href="https://www.tiktok.com/@88sphone?_r=1&_t=ZS-9CJzV90VncK" target="_blank" rel="noopener noreferrer" class="social-link">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z"/></svg>
+            <span>TikTok @88sphone</span>
+          </a>
+        </div>
+        <p class="muted small">&copy; <span id="currentYear"></span> 88Sphone. Hak cipta dilindungi.</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

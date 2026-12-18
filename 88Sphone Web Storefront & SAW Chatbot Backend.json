@@ -1,0 +1,2722 @@
+{
+  "name": "88Sphone Web Storefront & SAW Chatbot Backend v2",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "88sphone-api",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "id": "b4e388bd-2277-44eb-865d-6fbd35101a3f",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -240,
+        1000
+      ],
+      "webhookId": "23aedc70-760c-456a-9383-c1d27aade3fc"
+    },
+    {
+      "parameters": {
+        "content": "## Catatan Keamanan Produksi (88Sphone v2)\n\n1. **CORS Webhook:** Di node `Webhook`, ganti `Allowed Origins` dari `*` menjadi domain asli web kamu (mis. `https://88sphone.vercel.app`).\n2. **Allowed Origins di Code:** Opsional, kamu juga dapat mengisi array `ALLOWED_ORIGINS` di node `Code_SAW_And_Auth`.\n3. **Update Produk:** Sudah memakai `row_number`, jadi mengganti *Nama Perangkat* saat edit tidak akan tertimpa.\n4. **Pembersihan Sesi:** Node `Schedule_Cleanup_Sessions` di bawah berjalan otomatis tiap Minggu pukul 03:00 untuk menghapus sesi kedaluwarsa/revoked (urut dari bawah ke atas).\n5. **Rate Limiting:** Sudah aktif di `login` (6 gagal / 15 menit) & `register` (5 akun / 30 menit).",
+        "height": 280,
+        "width": 520,
+        "color": 4
+      },
+      "id": "sticky-security-note-88sphone",
+      "name": "Sticky_Security_Notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -240,
+        620
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ String($json.body.action || '').toLowerCase() }}",
+                    "rightValue": "get_testi",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "573b8dd5-8bbd-4a7d-b74e-35cf0c430d09"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Get_Testimoni"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "ddb70d99-b094-43ef-bf06-be3c84aa6ed4",
+                    "leftValue": "={{ ['get_catalog', 'ping', 'recommend', 'ask_unit'].includes(String($json.body.action || '').toLowerCase()) }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Catalog_Read"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "ecd16f4c-e9d4-48cc-a7a7-617cbb279043",
+                    "leftValue": "={{ ['login', 'register', 'add_testi', 'save_chat', 'logout'].includes(String($json.body.action || '').toLowerCase()) }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Users_Read"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "242a4295-e276-4298-8b19-31c0f8534851",
+                    "leftValue": "={{ String($json.body.action || '').toLowerCase() }}",
+                    "rightValue": "get_chats",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Get_Chats"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "e1810ca5-56b7-409b-8487-a2efe0959ce4",
+                    "leftValue": "={{ ['update_product', 'delete_product', 'add_product'].includes(String($json.body.action || '').toLowerCase()) }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Manage_Catalog"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "591b3a5d-7aff-4597-8949-c50e6822ef3d",
+                    "leftValue": "={{ String($json.body.action || '').toLowerCase() }}",
+                    "rightValue": "delete_testi",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Delete_Testimoni"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        0,
+        960
+      ],
+      "id": "2981d140-b9fa-4f81-8b51-aa807f97e52b",
+      "name": "Switch_Action"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1XkFcYgKoB767RhJC3e72oRkEEOsEjMOjBLq6k3Fs6pY",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Testimoni",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "859addbc-e7e8-41b1-9be4-493913392a0c",
+      "name": "Sheets_Testimoni",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        720,
+        620
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "2YSwPUDaQvDlJBTQ",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1XkFcYgKoB767RhJC3e72oRkEEOsEjMOjBLq6k3Fs6pY",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Catalog",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "b5ceac57-7807-4795-955d-4a93bac4bcb4",
+      "name": "Sheets_Catalog_Read",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        720,
+        780
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "2YSwPUDaQvDlJBTQ",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1XkFcYgKoB767RhJC3e72oRkEEOsEjMOjBLq6k3Fs6pY",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Users",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "f864ae6f-c58d-4839-99ad-021f1af20fcf",
+      "name": "Sheets_Users_Read",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        460,
+        940
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "2YSwPUDaQvDlJBTQ",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1XkFcYgKoB767RhJC3e72oRkEEOsEjMOjBLq6k3Fs6pY",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Sessions",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "fba34297-31fc-48e8-992a-f5208442721f",
+      "name": "Sheets_Sessions_Read",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        720,
+        940
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "2YSwPUDaQvDlJBTQ",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1XkFcYgKoB767RhJC3e72oRkEEOsEjMOjBLq6k3Fs6pY",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Users",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "2bf83c6d-94b0-44ad-80db-d309abd3b33a",
+      "name": "Sheets_Users_GetChats",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        260,
+        1100
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "2YSwPUDaQvDlJBTQ",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1XkFcYgKoB767RhJC3e72oRkEEOsEjMOjBLq6k3Fs6pY",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Chats",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "c27c1164-8760-421f-99b4-7770836d7077",
+      "name": "Sheets_Chats_Read",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        490,
+        1100
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "2YSwPUDaQvDlJBTQ",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1XkFcYgKoB767RhJC3e72oRkEEOsEjMOjBLq6k3Fs6pY",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Sessions",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "8bbd1eaa-bcc9-4e98-b545-260f0cca344f",
+      "name": "Sheets_Sessions_GetChats",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        720,
+        1100
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "2YSwPUDaQvDlJBTQ",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1XkFcYgKoB767RhJC3e72oRkEEOsEjMOjBLq6k3Fs6pY",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Users",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "d1ef0886-e1ee-4186-94d0-b36f1eef62b5",
+      "name": "Sheets_Users_ManageCatalog",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        260,
+        1260
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "2YSwPUDaQvDlJBTQ",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1XkFcYgKoB767RhJC3e72oRkEEOsEjMOjBLq6k3Fs6pY",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Catalog",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "ec5fa0a4-9d31-4db7-92ec-8c8022a36481",
+      "name": "Sheets_Catalog_Manage",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        490,
+        1260
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "2YSwPUDaQvDlJBTQ",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1XkFcYgKoB767RhJC3e72oRkEEOsEjMOjBLq6k3Fs6pY",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Sessions",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "b6ea7e53-9ad0-4040-89fc-3c7727cf10c9",
+      "name": "Sheets_Sessions_ManageCatalog",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        720,
+        1260
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "2YSwPUDaQvDlJBTQ",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1XkFcYgKoB767RhJC3e72oRkEEOsEjMOjBLq6k3Fs6pY",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Users",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "951ddeba-38dc-4d20-87d8-ee1b246a4955",
+      "name": "Sheets_Users_DeleteTesti",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        260,
+        1420
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "2YSwPUDaQvDlJBTQ",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1XkFcYgKoB767RhJC3e72oRkEEOsEjMOjBLq6k3Fs6pY",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Testimoni",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "bef5c6aa-5d28-43d7-a124-95bff5bbb098",
+      "name": "Sheets_Testimoni_Delete",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        490,
+        1420
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "2YSwPUDaQvDlJBTQ",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1XkFcYgKoB767RhJC3e72oRkEEOsEjMOjBLq6k3Fs6pY",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Sessions",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "f33b6924-838a-415a-9afd-96ef572f083c",
+      "name": "Sheets_Sessions_DeleteTesti",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        720,
+        1420
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "2YSwPUDaQvDlJBTQ",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1XkFcYgKoB767RhJC3e72oRkEEOsEjMOjBLq6k3Fs6pY",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Catalog",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "fe85aed7-0307-4266-bb13-f01fd8005d6d",
+      "name": "Sheets_Catalog",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        260,
+        1580
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "2YSwPUDaQvDlJBTQ",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1XkFcYgKoB767RhJC3e72oRkEEOsEjMOjBLq6k3Fs6pY",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Users",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "3cb28f0d-03a0-4e55-b8b4-ffa051b5875f",
+      "name": "Sheets_Users",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        490,
+        1580
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "2YSwPUDaQvDlJBTQ",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1XkFcYgKoB767RhJC3e72oRkEEOsEjMOjBLq6k3Fs6pY",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Chats",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "d4b9ddb2-379f-45ec-bc3c-05e44e22f553",
+      "name": "Sheets_Chats",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        720,
+        1580
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "2YSwPUDaQvDlJBTQ",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const webhookItem = $('Webhook').first().json || {};\nconst body = webhookItem.body || {};\nconst headers = webhookItem.headers || {};\nconst action = String(body.action || 'recommend').toLowerCase();\n\n// ==========================================\n// KONFIGURASI TOKO & KEAMANAN (ISI DOMAIN PRODUKSI DI SINI)\n// ==========================================\nconst STORE_WA = '6288263088034';\nconst STORE_WA_DISPLAY = '0882-6308-8034';\nconst STORE_WA_URL = `https://wa.me/${STORE_WA}`;\n\n// Isi dengan domain asli website kamu, contoh: ['https://88sphone.vercel.app', 'https://88sphone.id']\n// Selama array kosong [], semua origin tetap diizinkan agar workflow langsung jalan saat diimpor.\nconst ALLOWED_ORIGINS = [];\nconst reqOrigin = String(headers.origin || headers.Origin || '').trim();\nif (ALLOWED_ORIGINS.length > 0 && reqOrigin) {\n  const originAllowed = ALLOWED_ORIGINS.some((o) => o.toLowerCase() === reqOrigin.toLowerCase());\n  if (!originAllowed) {\n    return [{ json: { sheetOp: 'none', targetSheet: '', matchCol: '', matchVal: '', row: {}, routeKey: 'none', response: { status: 'error', message: 'Origin tidak diizinkan.' } } }];\n  }\n}\n\nconst rowsOf = (...names) => {\n  for (const name of names) {\n    try {\n      const rows = $(name).all()\n        .map((i) => i.json)\n        .filter((r) => r && Object.keys(r).length > 0);\n      if (rows.length) return rows;\n    } catch (e) {}\n  }\n  return [];\n};\n\nconst crypto = require('crypto');\n\nconst getClientIp = () => {\n  const raw = String(\n    headers['cf-connecting-ip'] ||\n    headers['x-forwarded-for'] ||\n    headers['x-real-ip'] ||\n    'unknown'\n  );\n  return raw.split(',')[0].trim().slice(0, 64) || 'unknown';\n};\n\n// Rate limiter sederhana berbasis global static data n8n\nconst checkRateLimit = (bucket, key, maxAttempts, windowMs) => {\n  try {\n    const store = $getWorkflowStaticData('global');\n    if (!store.rateLimits || typeof store.rateLimits !== 'object') store.rateLimits = {};\n    if (!store.rateLimits[bucket] || typeof store.rateLimits[bucket] !== 'object') store.rateLimits[bucket] = {};\n    const now = Date.now();\n    const table = store.rateLimits[bucket];\n\n    // Bersihkan entri kedaluwarsa sesekali\n    const keys = Object.keys(table);\n    if (keys.length > 200) {\n      for (const k of keys) {\n        if (!table[k] || table[k].resetAt <= now) delete table[k];\n      }\n    }\n\n    const entry = table[key];\n    if (!entry || entry.resetAt <= now) {\n      return { blocked: false, count: 0, retryAfterSec: 0 };\n    }\n    if (entry.count >= maxAttempts) {\n      return { blocked: true, count: entry.count, retryAfterSec: Math.max(1, Math.ceil((entry.resetAt - now) / 1000)) };\n    }\n    return { blocked: false, count: entry.count, retryAfterSec: 0 };\n  } catch (e) {\n    return { blocked: false, count: 0, retryAfterSec: 0 };\n  }\n};\n\nconst recordRateHit = (bucket, key, windowMs) => {\n  try {\n    const store = $getWorkflowStaticData('global');\n    if (!store.rateLimits) store.rateLimits = {};\n    if (!store.rateLimits[bucket]) store.rateLimits[bucket] = {};\n    const now = Date.now();\n    const entry = store.rateLimits[bucket][key];\n    if (!entry || entry.resetAt <= now) {\n      store.rateLimits[bucket][key] = { count: 1, resetAt: now + windowMs };\n    } else {\n      entry.count += 1;\n    }\n  } catch (e) {}\n};\n\nconst clearRateHit = (bucket, key) => {\n  try {\n    const store = $getWorkflowStaticData('global');\n    if (store.rateLimits && store.rateLimits[bucket]) delete store.rateLimits[bucket][key];\n  } catch (e) {}\n};\n\nconst hashPassword = (password) => {\n  const value = String(password ?? '');\n  if (!value || Buffer.byteLength(value, 'utf8') > 1024) {\n    throw new Error('Password tidak valid.');\n  }\n  const salt = crypto.randomBytes(16);\n  const derivedKey = crypto.scryptSync(value, salt, 64);\n  return `scrypt$${salt.toString('hex')}$${derivedKey.toString('hex')}`;\n};\n\nconst verifyPassword = (password, storedHash) => {\n  try {\n    const value = String(password ?? '');\n    if (!value || Buffer.byteLength(value, 'utf8') > 1024) return false;\n    const parts = String(storedHash || '').split('$');\n    if (\n      parts.length !== 3 ||\n      parts[0] !== 'scrypt' ||\n      !/^[a-f0-9]{32}$/i.test(parts[1]) ||\n      !/^[a-f0-9]{128}$/i.test(parts[2])\n    ) {\n      return false;\n    }\n    const salt = Buffer.from(parts[1], 'hex');\n    const expectedHash = Buffer.from(parts[2], 'hex');\n    const actualHash = crypto.scryptSync(value, salt, 64);\n    return crypto.timingSafeEqual(expectedHash, actualHash);\n  } catch (error) {\n    return false;\n  }\n};\n\nconst num = (v) => Number(String(v || 0).replace(/[^0-9]/g, ''));\nconst rp = (n) => 'Rp ' + Number(n || 0).toLocaleString('id-ID');\nconst isHttpsUrl = (raw) => {\n  const s = String(raw || '').trim();\n  if (!s) return true;\n  try { return new URL(s).protocol === 'https:'; } catch (e) { return false; }\n};\n\nconst out = (response, sheetOp = 'none', targetSheet = '', row = {}, matchCol = '', matchVal = '') => [\n  {\n    json: {\n      sheetOp,\n      targetSheet,\n      routeKey: targetSheet && sheetOp !== 'none' ? `${targetSheet}:${sheetOp}` : 'none',\n      matchCol,\n      matchVal,\n      row,\n      response\n    }\n  }\n];\n\n// ==========================================\n// 8 PROFIL KEBUTUHAN SAW + ALIAS KATA KUNCI\n// ==========================================\nconst WEIGHTS = {\n  gaming:   { key: 'gaming',   label: 'Permainan & Performa Tinggi',      c1: 0.15, c2: 0.45, c3: 0.20, c4: 0.10, c5: 0.10 },\n  baterai:  { key: 'baterai',  label: 'Baterai Awet Seharian',            c1: 0.20, c2: 0.15, c3: 0.45, c4: 0.10, c5: 0.10 },\n  kamera:   { key: 'kamera',   label: 'Kamera Jernih & Ngonten',          c1: 0.15, c2: 0.15, c3: 0.15, c4: 0.45, c5: 0.10 },\n  fitur:    { key: 'fitur',    label: 'Fitur Lengkap & Harga Hemat',      c1: 0.35, c2: 0.15, c3: 0.15, c4: 0.10, c5: 0.25 },\n  harian:   { key: 'harian',   label: 'Pemakaian Harian & Media Sosial',  c1: 0.25, c2: 0.20, c3: 0.30, c4: 0.10, c5: 0.15 },\n  kerja:    { key: 'kerja',    label: 'Kerja, Kuliah & Banyak Aplikasi',  c1: 0.15, c2: 0.30, c3: 0.25, c4: 0.05, c5: 0.25 },\n  editing:  { key: 'editing',  label: 'Sunting Video & Desain',           c1: 0.10, c2: 0.35, c3: 0.05, c4: 0.30, c5: 0.20 },\n  flagship: { key: 'flagship', label: 'Kelas Unggulan / Rasa Baru',       c1: 0.05, c2: 0.30, c3: 0.05, c4: 0.30, c5: 0.30 }\n};\n\nconst resolveProfile = (rawProfil) => {\n  const q = String(rawProfil || '').trim().toLowerCase();\n  if (WEIGHTS[q]) return WEIGHTS[q];\n  if (/game|gaming|ml|pubg|genshin|berat|kencang|performa|chipset/.test(q)) return WEIGHTS.gaming;\n  if (/baterai|batre|awet|tahan|badak|seharian|ojol|driver/.test(q)) return WEIGHTS.baterai;\n  if (/kamera|foto|video|konten|tiktok|ig|reels|vlog|selfie/.test(q)) return WEIGHTS.kamera;\n  if (/harian|daily|sosmed|wa|chat|standar|biasa|ringan|ortu/.test(q)) return WEIGHTS.harian;\n  if (/kerja|kuliah|kantor|office|zoom|tugas|multitask|sekolah/.test(q)) return WEIGHTS.kerja;\n  if (/edit|capcut|desain|render|kreator/.test(q)) return WEIGHTS.editing;\n  if (/flagship|mewah|mulus|premium|bagus|terbaik|sultan/.test(q)) return WEIGHTS.flagship;\n  if (/murah|hemat|budget|fitur|lengkap|nfc|value/.test(q)) return WEIGHTS.fitur;\n  return WEIGHTS.harian;\n};\n\nconst getPlat = (u) => {\n  const k = String(u.kategori || '').toLowerCase();\n  const n = String(u.nama || '').toLowerCase();\n  if (k.includes('tablet') || n.includes('ipad') || n.includes(' pad ') || n.endsWith(' pad') || n.includes(' tab')) return 'tablet';\n  if (k.includes('ios') || k.includes('iphone') || n.includes('iphone')) return 'ios';\n  return 'android';\n};\n\nconst CRIT = ['c1', 'c2', 'c3', 'c4', 'c5'];\nconst VALID_STATUSES = ['Ready', 'Tersedia', 'Terjual', 'Booking'];\n\nconst catalogRaw = rowsOf('Sheets_Catalog_Manage', 'Sheets_Catalog_Read', 'Sheets_Catalog').filter((r) => r.Nama_Perangkat);\nconst catalog = catalogRaw.map((r) => ({\n  row_number: Number(r.row_number) || 0,\n  nama: String(r.Nama_Perangkat).trim(),\n  kategori: r.Kategori || 'Smartphone',\n  harga: num(r.Harga || r['Harga (Rp)']),\n  spek: r.Spesifikasi_Singkat || '',\n  deskripsi: r.Deskripsi_Lengkap || r.Spesifikasi_Singkat || '',\n  foto: r.Foto_URL || r.foto || '',\n  c2: Math.min(5, Math.max(1, Number(r.C2 || 1))),\n  c3: Math.min(5, Math.max(1, Number(r.C3 || 1))),\n  c4: Math.min(5, Math.max(1, Number(r.C4 || 1))),\n  c5: Math.min(5, Math.max(1, Number(r.C5 || 1))),\n  status: String(r.Status || 'Ready').trim()\n}));\n\nconst users = rowsOf(\n  'Sheets_Users_Read',\n  'Sheets_Users_GetChats',\n  'Sheets_Users_ManageCatalog',\n  'Sheets_Users_DeleteTesti',\n  'Sheets_Users'\n).filter((u) => u.Email);\n\nconst sessions = rowsOf(\n  'Sheets_Sessions_Read',\n  'Sheets_Sessions_GetChats',\n  'Sheets_Sessions_ManageCatalog',\n  'Sheets_Sessions_DeleteTesti'\n).filter((s) => s.Token_Hash);\n\nconst getSessionUser = (token) => {\n  const value = String(token || '').trim();\n  if (!/^[a-f0-9]{64}$/i.test(value)) return null;\n  const tokenHash = crypto.createHash('sha256').update(value).digest('hex');\n  const session = sessions.find((s) => {\n    const savedHash = String(s.Token_Hash || '').trim();\n    if (!/^[a-f0-9]{64}$/i.test(savedHash)) return false;\n    const validHash = crypto.timingSafeEqual(Buffer.from(savedHash, 'hex'), Buffer.from(tokenHash, 'hex'));\n    const revoked = String(s.Revoked || '').trim().toLowerCase() === 'true';\n    const expiresAt = Date.parse(s.Expires_At);\n    return validHash && !revoked && Number.isFinite(expiresAt) && expiresAt > Date.now();\n  });\n  if (!session) return null;\n  const user = users.find(\n    (u) => String(u.Email || '').trim().toLowerCase() === String(session.Email || '').trim().toLowerCase()\n  );\n  if (!user) return null;\n  return { email: user.Email, name: user.Nama, role: String(user.Role || 'buyer').toLowerCase() };\n};\n\nconst findUser = (email, pw) => users.find((u) => {\n  const emailMatch = String(u.Email || '').trim().toLowerCase() === String(email || '').trim().toLowerCase();\n  if (!emailMatch) return false;\n  const storedHash = String(u.Password_Hash || '').trim();\n  if (!storedHash) return false;\n  return verifyPassword(pw, storedHash);\n});\n\nconst getRequestUser = (requestBody = {}) => {\n  const token = String(requestBody.token || '').trim();\n  if (!token) return null;\n  return getSessionUser(token);\n};\n\nconst isOwnerRequest = (requestBody = {}) => {\n  const user = getRequestUser(requestBody);\n  return !!user && user.role === 'owner';\n};\n\n// ==========================================\n// PING / GET_CATALOG\n// ==========================================\nif (action === 'ping' || action === 'get_catalog') {\n  const publicCatalog = catalog.map(({ row_number, ...rest }) => rest);\n  const totalReady = publicCatalog.filter((u) => ['ready', 'tersedia'].includes(u.status.toLowerCase())).length;\n  return out({\n    status: 'ok',\n    total: publicCatalog.length,\n    totalReady,\n    serverTime: new Date().toISOString(),\n    whatsapp: STORE_WA,\n    products: publicCatalog,\n    profiles: Object.values(WEIGHTS).map(({ key, label }) => ({ key, label }))\n  });\n}\n\n// ==========================================\n// ACTION: TANYA UNIT SPESIFIK\n// ==========================================\nif (action === 'ask_unit') {\n  const q = String(body.nama || body.unit || body.query || '').trim().slice(0, 120).toLowerCase();\n  if (!q) {\n    return out({\n      status: 'error',\n      message: 'Nama unit yang ditanyakan kosong.',\n      replyText: 'Mau tanya unit yang mana nih kak? Ketik nama HP/tablet-nya ya biar aku cek stok dan deskripsinya!'\n    });\n  }\n\n  let found = catalog.find((u) => u.nama.toLowerCase() === q);\n  if (!found) {\n    found = catalog.find((u) => u.nama.toLowerCase().includes(q) || q.includes(u.nama.toLowerCase()));\n  }\n\n  if (!found) {\n    return out({\n      status: 'not_found',\n      replyText: `Maaf kak, unit *${q}* belum ketemu di katalog kita nih 😅 Coba cek katalog ready atau hubungi admin via WhatsApp ${STORE_WA_DISPLAY} ya!`\n    });\n  }\n\n  const { row_number, ...publicUnit } = found;\n  const stLower = found.status.toLowerCase();\n  const isReady = stLower === 'ready' || stLower === 'tersedia';\n  const statusBadge = isReady ? '✅ READY STOCK' : `⚠️ ${found.status.toUpperCase()}`;\n  const descText = found.deskripsi || found.spek || 'Unit mulus siap pakai, sudah lolos pengecekan kualitas 88Sphone.';\n\n  const replyText =\n    `Halo kak! Ini detail lengkap untuk unit yang kamu tanyakan:\\n\\n` +\n    `📱 *${found.nama}*\\n` +\n    `📦 Status: *${statusBadge}*\\n` +\n    `💰 Harga: *${rp(found.harga)}*\\n` +\n    `⚙️ Spek Singkat: ${found.spek || '-'}\\n\\n` +\n    `📝 *Deskripsi & Kondisi Unit:*\\n${descText}\\n\\n` +\n    (isReady\n      ? `Unit ini masih ready ya kak! Mau langsung booking, minta foto/video fisik, atau janjian COD area Medan? Balas chat ini atau WhatsApp ${STORE_WA_DISPLAY} 😊`\n      : `Kebetulan unit ini statusnya sedang *${found.status}*. Kalau mau dicarikan unit sejenis yang ready, kasih tahu budget-nya atau WhatsApp ${STORE_WA_DISPLAY} ya kak! 🙌`);\n\n  return out({ status: 'ok', unit: publicUnit, whatsapp: STORE_WA, replyText });\n}\n\n// ==========================================\n// AUTH: LOGOUT, LOGIN, REGISTER (+ RATE LIMIT)\n// ==========================================\nif (action === 'logout') {\n  const token = String(body.token || '').trim();\n  if (!token) return out({ status: 'error', message: 'Sesi kamu tidak ditemukan.' });\n\n  const me = getSessionUser(token);\n  if (!me) return out({ status: 'error', message: 'Sesi sudah berakhir, silakan masuk kembali.' });\n\n  const tokenHash = crypto.createHash('sha256').update(token).digest('hex');\n  const session = sessions.find((s) => {\n    const savedHash = String(s.Token_Hash || '').trim();\n    if (!/^[a-f0-9]{64}$/i.test(savedHash)) return false;\n    return crypto.timingSafeEqual(Buffer.from(savedHash, 'hex'), Buffer.from(tokenHash, 'hex'));\n  });\n\n  if (!session) return out({ status: 'error', message: 'Sesi tidak ditemukan.' });\n\n  const row = {\n    Token_Hash: session.Token_Hash,\n    Email: session.Email,\n    Role: session.Role,\n    Created_At: session.Created_At,\n    Expires_At: session.Expires_At,\n    Revoked: 'TRUE'\n  };\n\n  return out({ status: 'ok', message: 'Berhasil keluar dari akun!' }, 'update', 'Sessions', row, 'Token_Hash', session.Token_Hash);\n}\n\nif (action === 'login') {\n  const email = String(body.email || '').trim().toLowerCase();\n  const password = String(body.password || '');\n  const ip = getClientIp();\n  const LOGIN_WINDOW = 15 * 60 * 1000;\n\n  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$/.test(email) || !password || password.length > 1024 || Buffer.byteLength(password, 'utf8') > 1024) {\n    return out({ status: 'error', message: 'Format surel atau kata sandi tidak valid.' });\n  }\n\n  const emailLimit = checkRateLimit('login_email', email, 6, LOGIN_WINDOW);\n  const ipLimit = ip !== 'unknown' ? checkRateLimit('login_ip', ip, 12, LOGIN_WINDOW) : { blocked: false };\n  if (emailLimit.blocked || ipLimit.blocked) {\n    const waitMin = Math.ceil(Math.max(emailLimit.retryAfterSec || 0, ipLimit.retryAfterSec || 0) / 60);\n    return out({ status: 'error', message: `Terlalu banyak percobaan gagal. Coba lagi dalam ${waitMin} menit.` });\n  }\n\n  const u = findUser(email, password);\n  if (!u) {\n    recordRateHit('login_email', email, LOGIN_WINDOW);\n    if (ip !== 'unknown') recordRateHit('login_ip', ip, LOGIN_WINDOW);\n    return out({ status: 'error', message: 'Surel atau kata sandi salah, silakan periksa kembali.' });\n  }\n\n  clearRateHit('login_email', email);\n  if (ip !== 'unknown') clearRateHit('login_ip', ip);\n\n  const role = String(u.Role || 'buyer').toLowerCase();\n  const token = crypto.randomBytes(32).toString('hex');\n  const tokenHash = crypto.createHash('sha256').update(token).digest('hex');\n  const createdAt = new Date();\n  const expiresAt = new Date(createdAt.getTime() + 7 * 24 * 60 * 60 * 1000);\n\n  const user = { email: u.Email, name: u.Nama, role };\n  const sessionRow = {\n    Token_Hash: tokenHash,\n    Email: String(u.Email).trim().toLowerCase(),\n    Role: role,\n    Created_At: createdAt.toISOString(),\n    Expires_At: expiresAt.toISOString(),\n    Revoked: 'FALSE'\n  };\n\n  return out({ status: 'ok', user, token, expiresAt: expiresAt.toISOString() }, 'append', 'Sessions', sessionRow);\n}\n\nif (action === 'register') {\n  const email = String(body.email || '').trim().toLowerCase();\n  const name = String(body.name || '').trim();\n  const password = String(body.password || '');\n  const ip = getClientIp();\n  const REG_WINDOW = 30 * 60 * 1000;\n\n  if (ip !== 'unknown') {\n    const regLimit = checkRateLimit('register_ip', ip, 5, REG_WINDOW);\n    if (regLimit.blocked) {\n      return out({ status: 'error', message: 'Terlalu banyak pendaftaran dari jaringan ini. Coba beberapa saat lagi.' });\n    }\n  }\n\n  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$/.test(email) || name.length < 2 || name.length > 60 || password.length < 8 || password.length > 72 || Buffer.byteLength(password, 'utf8') > 1024) {\n    return out({ status: 'error', message: 'Data pendaftaran tidak valid. Pastikan surel benar, nama 2–60 karakter, dan kata sandi 8–72 karakter.' });\n  }\n\n  if (users.some((u) => String(u.Email || '').trim().toLowerCase() === email)) {\n    return out({ status: 'error', message: 'Surel ini sudah terdaftar, silakan langsung masuk.' });\n  }\n\n  if (ip !== 'unknown') recordRateHit('register_ip', ip, REG_WINDOW);\n\n  const passwordHash = hashPassword(password);\n  const token = crypto.randomBytes(32).toString('hex');\n  const tokenHash = crypto.createHash('sha256').update(token).digest('hex');\n  const createdAt = new Date();\n  const expiresAt = new Date(createdAt.getTime() + 7 * 24 * 60 * 60 * 1000);\n\n  const sessionRow = {\n    Token_Hash: tokenHash,\n    Email: email,\n    Role: 'buyer',\n    Created_At: createdAt.toISOString(),\n    Expires_At: expiresAt.toISOString(),\n    Revoked: 'FALSE'\n  };\n\n  return out(\n    { status: 'ok', user: { email, name, role: 'buyer' }, token, expiresAt: expiresAt.toISOString() },\n    'append',\n    'Users',\n    { Email: email, Password: '', Nama: name, Role: 'buyer', Password_Hash: passwordHash, _session: sessionRow }\n  );\n}\n\n// ==========================================\n// MANAJEMEN KATALOG (KHUSUS OWNER)\n// Fix: update_product mencocokkan berdasarkan row_number agar NAMA PRODUK bisa diubah!\n// ==========================================\nif (action === 'add_product' || action === 'update_product') {\n  if (!isOwnerRequest(body)) return out({ status: 'error', message: 'Akses ditolak: khusus Pemilik.' });\n  const p = body.product || {};\n  const nama = String(p.nama || '').trim();\n  const kategori = String(p.kategori || 'Android').trim();\n  const harga = Math.round(Number(p.harga || 0));\n  const spek = String(p.spek || '').trim();\n  const deskripsi = String(p.deskripsi || p.spek || '').trim();\n  const foto = String(p.foto || p.Foto_URL || '').trim();\n  const status = VALID_STATUSES.includes(String(p.status || 'Ready').trim()) ? String(p.status || 'Ready').trim() : 'Ready';\n  const criteria = [Number(p.c2), Number(p.c3), Number(p.c4), Number(p.c5)];\n\n  if (\n    nama.length < 3 || nama.length > 100 ||\n    !['iOS', 'Android', 'Tablet', 'Smartphone'].includes(kategori) ||\n    !Number.isSafeInteger(harga) || harga < 100000 || harga > 1000000000 ||\n    spek.length < 5 || spek.length > 240 || deskripsi.length > 1200 ||\n    !criteria.every((v) => Number.isInteger(v) && v >= 1 && v <= 5) ||\n    !isHttpsUrl(foto)\n  ) {\n    return out({ status: 'error', message: 'Data katalog tidak valid. Periksa nama, kategori (iOS/Android/Tablet), harga, spesifikasi, skor SAW (1–5), dan tautan foto HTTPS.' });\n  }\n\n  const row = {\n    Nama_Perangkat: nama,\n    Kategori: kategori,\n    Harga: harga,\n    Spesifikasi_Singkat: spek,\n    Deskripsi_Lengkap: deskripsi,\n    Foto_URL: foto,\n    C2: criteria[0],\n    C3: criteria[1],\n    C4: criteria[2],\n    C5: criteria[3],\n    Status: status\n  };\n\n  if (action === 'add_product') {\n    if (catalog.some((r) => r.nama.toLowerCase() === nama.toLowerCase())) {\n      return out({ status: 'error', message: 'Nama perangkat tersebut sudah ada di katalog. Gunakan nama unik (mis. tambahkan varian RAM/memori).' });\n    }\n    return out({ status: 'ok', message: 'Unit berhasil ditambahkan.', product: row }, 'append', 'Catalog', row);\n  }\n\n  const oldName = String(body.oldNama || p.nama || '').trim();\n  const matches = catalogRaw.filter(\n    (r) => String(r.Nama_Perangkat || '').trim().toLowerCase() === oldName.toLowerCase()\n  );\n  if (matches.length === 0) return out({ status: 'error', message: 'Produk yang akan diubah tidak ditemukan di Google Sheets.' });\n  if (matches.length > 1) return out({ status: 'error', message: 'Ditemukan nama produk ganda di Sheets. Rapikan dulu agar perubahan aman.' });\n\n  const rowNumber = Number(matches[0].row_number);\n  if (!Number.isInteger(rowNumber) || rowNumber < 2) {\n    return out({ status: 'error', message: 'Nomor baris produk tidak valid.' });\n  }\n\n  // Cegah rename ke nama produk lain yang sudah ada\n  if (\n    nama.toLowerCase() !== oldName.toLowerCase() &&\n    catalogRaw.some((r) => Number(r.row_number) !== rowNumber && String(r.Nama_Perangkat || '').trim().toLowerCase() === nama.toLowerCase())\n  ) {\n    return out({ status: 'error', message: 'Nama baru sudah dipakai oleh unit lain di katalog.' });\n  }\n\n  return out(\n    { status: 'ok', message: 'Perubahan unit berhasil disimpan.', product: row },\n    'update',\n    'Catalog',\n    { ...row, row_number: rowNumber },\n    'row_number',\n    String(rowNumber)\n  );\n}\n\nif (action === 'delete_product') {\n  if (!isOwnerRequest(body)) return out({ status: 'error', message: 'Akses ditolak: khusus Pemilik.' });\n  const targetName = String(body.oldNama || body.product?.nama || body.nama || '').trim();\n  if (!targetName) return out({ status: 'error', message: 'Nama produk yang akan dihapus belum dipilih.' });\n\n  const matches = catalogRaw.filter(\n    (r) => String(r.Nama_Perangkat || '').trim().toLowerCase() === targetName.toLowerCase()\n  );\n  if (matches.length === 0) return out({ status: 'error', message: 'Produk tidak ditemukan di katalog.' });\n  if (matches.length > 1) return out({ status: 'error', message: 'Ada nama produk ganda, penghapusan dibatalkan demi keamanan.' });\n\n  const rowNumber = Number(matches[0].row_number);\n  if (!Number.isInteger(rowNumber) || rowNumber < 2) return out({ status: 'error', message: 'Baris produk tidak valid.' });\n\n  return out(\n    { status: 'ok', message: 'Produk berhasil dihapus.', product: { nama: matches[0].Nama_Perangkat } },\n    'delete',\n    'Catalog',\n    { row_number: rowNumber },\n    'row_number',\n    String(rowNumber)\n  );\n}\n\n// ==========================================\n// TESTIMONI\n// ==========================================\nif (action === 'get_testi') {\n  const testimoni = rowsOf('Sheets_Testimoni')\n    .filter((r) => r.Foto_URL || r.Deskripsi || r.photo || r.text)\n    .map((r, i) => ({\n      id: String(r.Testimoni_ID || r.id || `ROW-${i + 2}`),\n      photo: String(r.Foto_URL || r.photo || ''),\n      key: String(r.Foto_Key || r.key || ''),\n      text: String(r.Deskripsi || r.text || ''),\n      author: String(r.author || ''),\n      unit: String(r.unit || ''),\n      date: String(r.date || '')\n    }));\n  return out({ status: 'ok', total: testimoni.length, testimoni });\n}\n\nif (action === 'add_testi') {\n  if (!isOwnerRequest(body)) return out({ status: 'error', message: 'Hanya Pemilik yang dapat mengunggah testimoni.' });\n  const t = body.testi || body || {};\n  const photo = String(t.photo || t.Foto_URL || '').trim();\n  const text = String(t.text || t.Deskripsi || '').trim().slice(0, 600);\n  if (!photo && !text) return out({ status: 'error', message: 'Unggah foto atau isi deskripsi testimoni minimal salah satu.' });\n  if (photo && !isHttpsUrl(photo)) return out({ status: 'error', message: 'URL foto testimoni harus menggunakan HTTPS.' });\n\n  const testiId = String(t.id || t.Testimoni_ID || 'TESTI-' + Date.now());\n  const fotoKey = String(t.key || t.Foto_Key || '');\n\n  return out(\n    { status: 'ok', message: 'Testimoni berhasil ditambahkan!', testimoni: { id: testiId, photo, key: fotoKey, text } },\n    'append',\n    'Testimoni',\n    { Testimoni_ID: testiId, Foto_URL: photo, Foto_Key: fotoKey, Deskripsi: text }\n  );\n}\n\nif (action === 'delete_testi') {\n  if (!isOwnerRequest(body)) return out({ status: 'error', message: 'Hanya Pemilik yang dapat menghapus testimoni.' });\n  const t = body.testi || {};\n  const id = String(t.id || body.id || '').trim();\n  if (!id) return out({ status: 'error', message: 'ID testimoni tidak ditemukan.' });\n\n  const matches = rowsOf('Sheets_Testimoni_Delete', 'Sheets_Testimoni').filter(\n    (r) => String(r.Testimoni_ID || r.id || '').trim() === id\n  );\n  if (matches.length === 0) return out({ status: 'error', message: 'Data testimoni sudah tidak ada.' });\n\n  const rowNumber = Number(matches[0].row_number);\n  if (!Number.isInteger(rowNumber) || rowNumber < 2) return out({ status: 'error', message: 'Nomor baris testimoni tidak valid.' });\n\n  return out(\n    { status: 'ok', message: 'Testimoni berhasil dihapus.', testimoni: { id, key: matches[0].Foto_Key || '' } },\n    'delete',\n    'Testimoni',\n    { row_number: rowNumber },\n    'row_number',\n    String(rowNumber)\n  );\n}\n\n// ==========================================\n// OBROLAN (SAVE & GET)\n// ==========================================\nif (action === 'save_chat' || action === 'get_chats') {\n  const me = getRequestUser(body);\n  if (!me) {\n    return out({ status: 'error', message: 'Sesi sudah berakhir, silakan masuk kembali.' });\n  }\n  const role = String(me.role || 'buyer').toLowerCase();\n\n  if (action === 'save_chat') {\n    const text = String(body.text || '').trim().slice(0, 1500);\n    if (!text) return out({ status: 'error', message: 'Ketik pesannya terlebih dahulu.' });\n\n    let buyerEmail;\n    let buyerName;\n    let sender;\n    let senderName;\n\n    if (role === 'owner') {\n      buyerEmail = String(body.buyerEmail || '').trim().toLowerCase();\n      if (!buyerEmail) return out({ status: 'error', message: 'Pilih percakapan pembeli terlebih dahulu.' });\n      const buyer = users.find(\n        (u) => String(u.Email || '').trim().toLowerCase() === buyerEmail && String(u.Role || '').toLowerCase() === 'buyer'\n      );\n      if (!buyer) return out({ status: 'error', message: 'Data pembeli tidak ditemukan.' });\n      buyerName = String(buyer.Nama || buyerEmail);\n      sender = 'owner';\n      senderName = String(me.name || 'Pemilik 88Sphone');\n    } else if (role === 'buyer') {\n      buyerEmail = String(me.email || '').trim().toLowerCase();\n      buyerName = String(me.name || buyerEmail);\n      sender = body.sender === 'bot' ? 'bot' : 'user';\n      senderName = sender === 'bot' ? 'Asisten 88Sphone' : buyerName;\n    } else {\n      return out({ status: 'error', message: 'Tidak memiliki akses chat.' });\n    }\n\n    return out(\n      { status: 'ok' },\n      'append',\n      'Chats',\n      {\n        Buyer_Email: buyerEmail,\n        Buyer_Name: buyerName,\n        Sender: sender,\n        Sender_Name: senderName,\n        Pesan: text,\n        Waktu: 't' + String(body.ts || Date.now())\n      }\n    );\n  }\n\n  let rows = rowsOf('Sheets_Chats_Read', 'Sheets_Chats').filter((r) => r.Buyer_Email);\n  if (role === 'buyer') {\n    rows = rows.filter((r) => String(r.Buyer_Email || '').trim().toLowerCase() === String(me.email || '').trim().toLowerCase());\n  } else if (role !== 'owner') {\n    return out({ status: 'error', message: 'Tidak memiliki akses chat.' });\n  }\n\n  return out({ status: 'ok', rows });\n}\n\n// ==========================================\n// REKOMENDASI SAW (DENGAN FILTER PLATFORM & BUDGET AMAN)\n// ==========================================\nconst minB = Number.isFinite(Number(body.min_budget)) ? Math.max(0, Number(body.min_budget)) : 2000000;\nconst maxB = Number.isFinite(Number(body.max_budget)) ? Math.max(minB, Number(body.max_budget)) : 6000000;\nconst platformFilter = String(body.platform || body.kategori || 'all').trim().toLowerCase();\nconst w = resolveProfile(body.profil);\n\nconst readyCatalog = catalog.filter((u) => {\n  const st = String(u.status || '').toLowerCase();\n  const isReady = (st === 'ready' || st === 'tersedia') && u.harga > 0;\n  const matchPlat = !platformFilter || platformFilter === 'all' || platformFilter === 'semua' || getPlat(u) === platformFilter;\n  return isReady && matchPlat;\n});\n\nconst kand = readyCatalog.filter((u) => u.harga >= minB && u.harga <= maxB);\n\nif (kand.length === 0) {\n  const terdekat = [...readyCatalog]\n    .sort((a, b) => Math.abs(a.harga - maxB) - Math.abs(b.harga - maxB))\n    .slice(0, 2)\n    .map(({ row_number, ...rest }) => rest);\n\n  let saranText = '';\n  if (terdekat.length > 0) {\n    saranText = '\\n\\nSebagai gambaran, ini stok ready yang harganya paling mendekati:\\n' +\n      terdekat.map((u) => `• *${u.nama}* (${rp(u.harga)}) — ${u.spek || 'Unit mulus siap pakai'}`).join('\\n');\n  }\n\n  const replyText =\n    `Waduh, di rentang anggaran ${rp(minB)} – ${rp(maxB)} stok unit ready kita lagi kosong nih 😅` +\n    saranText +\n    `\\n\\nCoba geser sedikit rentang anggarannya, atau hubungi admin via WhatsApp ${STORE_WA_DISPLAY} biar dibantu cariin unit yang baru masuk ya! 🙌`;\n\n  return out({\n    status: 'empty',\n    weights: w,\n    totalKandidat: 0,\n    rekomendasi: [],\n    semua: [],\n    alternatifTerdekat: terdekat,\n    whatsapp: STORE_WA,\n    replyText\n  });\n}\n\nconst minHarga = Math.min(...kand.map((u) => u.harga));\nconst mx = {};\n['c2', 'c3', 'c4', 'c5'].forEach((k) => { mx[k] = Math.max(...kand.map((u) => u[k]), 1); });\n\nconst ranked = kand.map((u) => {\n  const { row_number, ...publicUnit } = u;\n  const r = {\n    c1: minHarga / u.harga,\n    c2: u.c2 / mx.c2,\n    c3: u.c3 / mx.c3,\n    c4: u.c4 / mx.c4,\n    c5: u.c5 / mx.c5\n  };\n  const kontribusi = {};\n  let vi = 0;\n  CRIT.forEach((k) => { kontribusi[k] = w[k] * r[k]; vi += kontribusi[k]; });\n  return { ...publicUnit, r, kontribusi, skorVi: Number(vi.toFixed(4)) };\n}).sort((a, b) => (b.skorVi - a.skorVi) || (a.harga - b.harga));\n\nconst top = ranked.slice(0, 3);\nconst medal = ['🥇', '🥈', '🥉'];\n\nconst listText = top.map((u, idx) => {\n  const cocokPct = Math.round(u.skorVi * 100);\n  const tag = idx === 0 ? ' (Paling Direkomendasikan)' : '';\n  return (\n    `${medal[idx] || '•'} *${u.nama}*${tag}\\n` +\n    `   💰 Harga: ${rp(u.harga)}\\n` +\n    `   📱 Spek: ${u.spek || '-'}\\n` +\n    `   ✨ Kecocokan: ${cocokPct}%`\n  );\n}).join('\\n\\n');\n\nconst introText = kand.length < 3\n  ? `Untuk kebutuhan *${w.label}* di anggaran ${rp(minB)} – ${rp(maxB)}, kebetulan stok kita lagi terbatas. Ini pilihan terbaik yang ready sekarang:\\n\\n`\n  : `Siap! Buat kebutuhan *${w.label}* di anggaran ${rp(minB)} – ${rp(maxB)}, ini ${top.length} pilihan paling pas dari stok ready 88Sphone:\\n\\n`;\n\nconst closingText = `\\n\\nMau tanya detail kondisi fisik, kelengkapan, atau janjian COD area Medan? Balas chat ini atau WhatsApp ${STORE_WA_DISPLAY} ya! 😊`;\n\nreturn out({\n  status: kand.length < 3 ? 'limited' : 'ok',\n  weights: w,\n  totalKandidat: kand.length,\n  rekomendasi: top,\n  semua: ranked,\n  whatsapp: STORE_WA,\n  replyText: introText + listText + closingText\n});"
+      },
+      "id": "099a3e54-bf9d-41bb-ac95-c6756a8b05ef",
+      "name": "Code_SAW_And_Auth",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1020,
+        1060
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "route-cond-0",
+                    "leftValue": "={{ $json.routeKey }}",
+                    "rightValue": "Users:append",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Users_Append"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "route-cond-1",
+                    "leftValue": "={{ $json.routeKey }}",
+                    "rightValue": "Chats:append",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Chats_Append"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "route-cond-2",
+                    "leftValue": "={{ $json.routeKey }}",
+                    "rightValue": "Catalog:append",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Catalog_Append"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "route-cond-3",
+                    "leftValue": "={{ $json.routeKey }}",
+                    "rightValue": "Catalog:update",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Catalog_Update"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "route-cond-4",
+                    "leftValue": "={{ $json.routeKey }}",
+                    "rightValue": "Catalog:delete",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Catalog_Delete"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "route-cond-5",
+                    "leftValue": "={{ $json.routeKey }}",
+                    "rightValue": "Testimoni:append",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Testimoni_Append"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "route-cond-6",
+                    "leftValue": "={{ $json.routeKey }}",
+                    "rightValue": "Testimoni:delete",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Testimoni_Delete"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "route-cond-7",
+                    "leftValue": "={{ $json.routeKey }}",
+                    "rightValue": "Users:update",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Users_Update"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "route-cond-8",
+                    "leftValue": "={{ $json.routeKey }}",
+                    "rightValue": "Sessions:append",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Sessions_Append"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "route-cond-9",
+                    "leftValue": "={{ $json.routeKey }}",
+                    "rightValue": "Sessions:update",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Sessions_Update"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "id": "switch-sheet-op-88sphone-v2",
+      "name": "Switch_Sheet_Op",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        1300,
+        1020
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1XkFcYgKoB767RhJC3e72oRkEEOsEjMOjBLq6k3Fs6pY",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Users"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Email": "={{ $json.row.Email }}",
+            "Password": "={{ $json.row.Password }}",
+            "Nama": "={{ $json.row.Nama }}",
+            "Role": "={{ $json.row.Role }}",
+            "Password_Hash": "={{ $json.row.Password_Hash }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Password",
+              "displayName": "Password",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Nama",
+              "displayName": "Nama",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Role",
+              "displayName": "Role",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Password_Hash",
+              "displayName": "Password_Hash",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "c90546bb-d7d5-4d57-8f49-7d5d193eb446",
+      "name": "Append_Users",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1680,
+        420
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "2YSwPUDaQvDlJBTQ",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1XkFcYgKoB767RhJC3e72oRkEEOsEjMOjBLq6k3Fs6pY",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Sessions",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Token_Hash": "={{ $('Code_SAW_And_Auth').first().json.row._session.Token_Hash }}",
+            "Email": "={{ $('Code_SAW_And_Auth').first().json.row._session.Email }}",
+            "Role": "={{ $('Code_SAW_And_Auth').first().json.row._session.Role }}",
+            "Created_At": "={{ $('Code_SAW_And_Auth').first().json.row._session.Created_At }}",
+            "Expires_At": "={{ $('Code_SAW_And_Auth').first().json.row._session.Expires_At }}",
+            "Revoked": "={{ $('Code_SAW_And_Auth').first().json.row._session.Revoked }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Token_Hash",
+              "displayName": "Token_Hash",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Role",
+              "displayName": "Role",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Created_At",
+              "displayName": "Created_At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Expires_At",
+              "displayName": "Expires_At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Revoked",
+              "displayName": "Revoked",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "e2c5cc1a-212f-486c-a086-b74323bad272",
+      "name": "Append_Sessions_Register",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1940,
+        420
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "2YSwPUDaQvDlJBTQ",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1XkFcYgKoB767RhJC3e72oRkEEOsEjMOjBLq6k3Fs6pY",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Chats"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Buyer_Email": "={{ $json.row.Buyer_Email }}",
+            "Buyer_Name": "={{ $json.row.Buyer_Name }}",
+            "Sender": "={{ $json.row.Sender }}",
+            "Sender_Name": "={{ $json.row.Sender_Name }}",
+            "Pesan": "={{ $json.row.Pesan }}",
+            "Waktu": "={{ $json.row.Waktu }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Buyer_Email",
+              "displayName": "Buyer_Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Buyer_Name",
+              "displayName": "Buyer_Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Sender",
+              "displayName": "Sender",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Sender_Name",
+              "displayName": "Sender_Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Pesan",
+              "displayName": "Pesan",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Waktu",
+              "displayName": "Waktu",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "fc3fa9ef-5dd1-4c4d-a371-f09a4b942c07",
+      "name": "Append_Chats",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1680,
+        580
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "2YSwPUDaQvDlJBTQ",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1XkFcYgKoB767RhJC3e72oRkEEOsEjMOjBLq6k3Fs6pY",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Catalog",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Nama_Perangkat": "={{ $json.row.Nama_Perangkat }}",
+            "Kategori": "={{ $json.row.Kategori }}",
+            "Harga": "={{ $json.row.Harga }}",
+            "Spesifikasi_Singkat": "={{ $json.row.Spesifikasi_Singkat }}",
+            "Deskripsi_Lengkap": "={{ $json.row.Deskripsi_Lengkap }}",
+            "C2": "={{ $json.row.C2 }}",
+            "C3": "={{ $json.row.C3 }}",
+            "C4": "={{ $json.row.C4 }}",
+            "C5": "={{ $json.row.C5 }}",
+            "Status": "={{ $json.row.Status }}",
+            "Foto_URL": "={{ $json.row.Foto_URL }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Nama_Perangkat",
+              "displayName": "Nama_Perangkat",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Kategori",
+              "displayName": "Kategori",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Harga",
+              "displayName": "Harga",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Spesifikasi_Singkat",
+              "displayName": "Spesifikasi_Singkat",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Deskripsi_Lengkap",
+              "displayName": "Deskripsi_Lengkap",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "C2",
+              "displayName": "C2",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "C3",
+              "displayName": "C3",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "C4",
+              "displayName": "C4",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "C5",
+              "displayName": "C5",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Foto_URL",
+              "displayName": "Foto_URL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "ae866650-7f05-41ad-8467-ef992a8740c8",
+      "name": "Append_Catalog",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1680,
+        740
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "2YSwPUDaQvDlJBTQ",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1XkFcYgKoB767RhJC3e72oRkEEOsEjMOjBLq6k3Fs6pY",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Catalog",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "row_number": "={{ $json.row.row_number }}",
+            "Nama_Perangkat": "={{ $json.row.Nama_Perangkat }}",
+            "Kategori": "={{ $json.row.Kategori }}",
+            "Harga": "={{ $json.row.Harga }}",
+            "Spesifikasi_Singkat": "={{ $json.row.Spesifikasi_Singkat }}",
+            "Deskripsi_Lengkap": "={{ $json.row.Deskripsi_Lengkap }}",
+            "C2": "={{ $json.row.C2 }}",
+            "C3": "={{ $json.row.C3 }}",
+            "C4": "={{ $json.row.C4 }}",
+            "C5": "={{ $json.row.C5 }}",
+            "Status": "={{ $json.row.Status }}",
+            "Foto_URL": "={{ $json.row.Foto_URL }}"
+          },
+          "matchingColumns": [
+            "row_number"
+          ],
+          "schema": [
+            {
+              "id": "Nama_Perangkat",
+              "displayName": "Nama_Perangkat",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Kategori",
+              "displayName": "Kategori",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Harga",
+              "displayName": "Harga",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Spesifikasi_Singkat",
+              "displayName": "Spesifikasi_Singkat",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Deskripsi_Lengkap",
+              "displayName": "Deskripsi_Lengkap",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "C2",
+              "displayName": "C2",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "C3",
+              "displayName": "C3",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "C4",
+              "displayName": "C4",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "C5",
+              "displayName": "C5",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Foto_URL",
+              "displayName": "Foto_URL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "3e19d5f2-ab55-47d8-b23f-0931f6c5743d",
+      "name": "Update_Catalog",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1680,
+        900
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "2YSwPUDaQvDlJBTQ",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "delete",
+        "documentId": {
+          "__rl": true,
+          "value": "1XkFcYgKoB767RhJC3e72oRkEEOsEjMOjBLq6k3Fs6pY",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Catalog",
+          "mode": "name"
+        },
+        "startIndex": "={{ $json.row.row_number }}"
+      },
+      "id": "de85638c-f43f-47da-8978-4e779434c0ef",
+      "name": "Delete_Catalog",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1680,
+        1060
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "2YSwPUDaQvDlJBTQ",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1XkFcYgKoB767RhJC3e72oRkEEOsEjMOjBLq6k3Fs6pY",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Testimoni",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Testimoni_ID": "={{ $json.row.Testimoni_ID }}",
+            "Foto_URL": "={{ $json.row.Foto_URL }}",
+            "Foto_Key": "={{ $json.row.Foto_Key }}",
+            "Deskripsi": "={{ $json.row.Deskripsi }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Testimoni_ID",
+              "displayName": "Testimoni_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Foto_URL",
+              "displayName": "Foto_URL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Foto_Key",
+              "displayName": "Foto_Key",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Deskripsi",
+              "displayName": "Deskripsi",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "6f933394-9b9f-489f-b83f-1f5c66cc7f00",
+      "name": "Append_Testimoni",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1680,
+        1220
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "2YSwPUDaQvDlJBTQ",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "delete",
+        "documentId": {
+          "__rl": true,
+          "value": "1XkFcYgKoB767RhJC3e72oRkEEOsEjMOjBLq6k3Fs6pY",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Testimoni",
+          "mode": "name"
+        },
+        "startIndex": "={{ $json.row.row_number }}"
+      },
+      "id": "607438ab-3594-44ef-aa5a-b0c0f660839b",
+      "name": "Delete_Testimoni",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1680,
+        1380
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "2YSwPUDaQvDlJBTQ",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1XkFcYgKoB767RhJC3e72oRkEEOsEjMOjBLq6k3Fs6pY",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Users",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Email": "={{ $json.matchVal }}",
+            "Password": "={{ $json.row.Password }}",
+            "Nama": "={{ $json.row.Nama }}",
+            "Role": "={{ $json.row.Role }}",
+            "Password_Hash": "={{ $json.row.Password_Hash }}"
+          },
+          "matchingColumns": [
+            "Email"
+          ],
+          "schema": [
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Password",
+              "displayName": "Password",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Nama",
+              "displayName": "Nama",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Role",
+              "displayName": "Role",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Password_Hash",
+              "displayName": "Password_Hash",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "c099b6eb-59a3-4cb8-8e14-a2d21d36fc6a",
+      "name": "Update_Users",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1680,
+        1540
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "2YSwPUDaQvDlJBTQ",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1XkFcYgKoB767RhJC3e72oRkEEOsEjMOjBLq6k3Fs6pY",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Sessions",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Token_Hash": "={{ $json.row.Token_Hash }}",
+            "Email": "={{ $json.row.Email }}",
+            "Role": "={{ $json.row.Role }}",
+            "Created_At": "={{ $json.row.Created_At }}",
+            "Expires_At": "={{ $json.row.Expires_At }}",
+            "Revoked": "={{ $json.row.Revoked }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Token_Hash",
+              "displayName": "Token_Hash",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Role",
+              "displayName": "Role",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Created_At",
+              "displayName": "Created_At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Expires_At",
+              "displayName": "Expires_At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Revoked",
+              "displayName": "Revoked",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "09448fd6-34eb-4b9f-a6a1-9964b67a9342",
+      "name": "Append_Sessions",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1680,
+        1700
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "2YSwPUDaQvDlJBTQ",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1XkFcYgKoB767RhJC3e72oRkEEOsEjMOjBLq6k3Fs6pY",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Sessions",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Token_Hash": "={{ $json.matchVal }}",
+            "Email": "={{ $json.row.Email }}",
+            "Role": "={{ $json.row.Role }}",
+            "Created_At": "={{ $json.row.Created_At }}",
+            "Expires_At": "={{ $json.row.Expires_At }}",
+            "Revoked": "={{ $json.row.Revoked }}"
+          },
+          "matchingColumns": [
+            "Token_Hash"
+          ],
+          "schema": [
+            {
+              "id": "Token_Hash",
+              "displayName": "Token_Hash",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Role",
+              "displayName": "Role",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Created_At",
+              "displayName": "Created_At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Expires_At",
+              "displayName": "Expires_At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Revoked",
+              "displayName": "Revoked",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "5c983a4e-a12c-42a4-b31e-d224bdf91d45",
+      "name": "Update_Sessions",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1680,
+        1860
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "2YSwPUDaQvDlJBTQ",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $('Code_SAW_And_Auth').first().json.response }}",
+        "options": {}
+      },
+      "id": "111e08dc-be4e-4c6f-a7d9-2b1a79fcc9bd",
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        2240,
+        1140
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "weeksInterval": 1,
+              "triggerAtDay": [
+                0
+              ],
+              "triggerAtHour": 3,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      },
+      "id": "schedule-cleanup-sessions-88sphone",
+      "name": "Schedule_Cleanup_Sessions",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -240,
+        1820
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1XkFcYgKoB767RhJC3e72oRkEEOsEjMOjBLq6k3Fs6pY",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Sessions",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "sheets-sessions-cleanup-88sphone",
+      "name": "Sheets_Sessions_Cleanup",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        20,
+        1820
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "2YSwPUDaQvDlJBTQ",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all().map((i) => i.json).filter((r) => r && r.Token_Hash);\nconst now = Date.now();\nconst expired = rows.filter((r) => {\n  const revoked = String(r.Revoked || '').trim().toLowerCase() === 'true';\n  const exp = Date.parse(r.Expires_At || '');\n  const isExpired = Number.isFinite(exp) && exp < now;\n  const rowNum = Number(r.row_number);\n  return (revoked || isExpired) && Number.isInteger(rowNum) && rowNum >= 2;\n});\n\n// WAJIB urutkan dari baris terbawah ke teratas (descending) agar indeks baris tidak bergeser saat dihapus!\nexpired.sort((a, b) => Number(b.row_number) - Number(a.row_number));\n\n// Batasi maks 50 baris per eksekusi mingguan agar aman terhadap kuota Sheets API\nreturn expired.slice(0, 50).map((r) => ({\n  json: {\n    row_number: Number(r.row_number),\n    Email: r.Email || '',\n    Expires_At: r.Expires_At || '',\n    Revoked: r.Revoked || ''\n  }\n}));"
+      },
+      "id": "code-find-expired-sessions-88sphone",
+      "name": "Code_Find_Expired_Sessions",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        280,
+        1820
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "delete",
+        "documentId": {
+          "__rl": true,
+          "value": "1XkFcYgKoB767RhJC3e72oRkEEOsEjMOjBLq6k3Fs6pY",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Sessions",
+          "mode": "name"
+        },
+        "startIndex": "={{ $json.row_number }}"
+      },
+      "id": "delete-expired-session-88sphone",
+      "name": "Delete_Expired_Session",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        540,
+        1820
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "2YSwPUDaQvDlJBTQ",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Switch_Action",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch_Action": {
+      "main": [
+        [
+          {
+            "node": "Sheets_Testimoni",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Sheets_Catalog_Read",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Sheets_Users_Read",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Sheets_Users_GetChats",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Sheets_Users_ManageCatalog",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Sheets_Users_DeleteTesti",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Sheets_Catalog",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sheets_Testimoni": {
+      "main": [
+        [
+          {
+            "node": "Code_SAW_And_Auth",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sheets_Catalog_Read": {
+      "main": [
+        [
+          {
+            "node": "Code_SAW_And_Auth",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sheets_Users_Read": {
+      "main": [
+        [
+          {
+            "node": "Sheets_Sessions_Read",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sheets_Sessions_Read": {
+      "main": [
+        [
+          {
+            "node": "Code_SAW_And_Auth",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sheets_Users_GetChats": {
+      "main": [
+        [
+          {
+            "node": "Sheets_Chats_Read",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sheets_Chats_Read": {
+      "main": [
+        [
+          {
+            "node": "Sheets_Sessions_GetChats",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sheets_Sessions_GetChats": {
+      "main": [
+        [
+          {
+            "node": "Code_SAW_And_Auth",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sheets_Users_ManageCatalog": {
+      "main": [
+        [
+          {
+            "node": "Sheets_Catalog_Manage",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sheets_Catalog_Manage": {
+      "main": [
+        [
+          {
+            "node": "Sheets_Sessions_ManageCatalog",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sheets_Sessions_ManageCatalog": {
+      "main": [
+        [
+          {
+            "node": "Code_SAW_And_Auth",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sheets_Users_DeleteTesti": {
+      "main": [
+        [
+          {
+            "node": "Sheets_Testimoni_Delete",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sheets_Testimoni_Delete": {
+      "main": [
+        [
+          {
+            "node": "Sheets_Sessions_DeleteTesti",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sheets_Sessions_DeleteTesti": {
+      "main": [
+        [
+          {
+            "node": "Code_SAW_And_Auth",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sheets_Catalog": {
+      "main": [
+        [
+          {
+            "node": "Sheets_Users",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sheets_Users": {
+      "main": [
+        [
+          {
+            "node": "Sheets_Chats",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sheets_Chats": {
+      "main": [
+        [
+          {
+            "node": "Code_SAW_And_Auth",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code_SAW_And_Auth": {
+      "main": [
+        [
+          {
+            "node": "Switch_Sheet_Op",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch_Sheet_Op": {
+      "main": [
+        [
+          {
+            "node": "Append_Users",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Append_Chats",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Append_Catalog",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Update_Catalog",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Delete_Catalog",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Append_Testimoni",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Delete_Testimoni",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Update_Users",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Append_Sessions",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Update_Sessions",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append_Users": {
+      "main": [
+        [
+          {
+            "node": "Append_Sessions_Register",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append_Sessions_Register": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append_Chats": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append_Catalog": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update_Catalog": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delete_Catalog": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append_Testimoni": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delete_Testimoni": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update_Users": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append_Sessions": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update_Sessions": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule_Cleanup_Sessions": {
+      "main": [
+        [
+          {
+            "node": "Sheets_Sessions_Cleanup",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sheets_Sessions_Cleanup": {
+      "main": [
+        [
+          {
+            "node": "Code_Find_Expired_Sessions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code_Find_Expired_Sessions": {
+      "main": [
+        [
+          {
+            "node": "Delete_Expired_Session",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "ccf52f33-b690-4879-9514-cbd8353fc4e4",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "107259360d0dfac741c895f51f84949b5005bded01d881b219c85bdefe577be1"
+  },
+  "nodeGroups": [],
+  "id": "JLl4zVBxQdFpgwro",
+  "tags": []
+}
