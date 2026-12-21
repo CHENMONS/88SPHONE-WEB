@@ -4,7 +4,7 @@
 // Panduan Pakai terintegrasi (tanpa sticky active), toast gagal save_chat,
 // Pemisahan log n8n vs n8n-cache, indikator KPI unread, & validasi testimoni.
 // =========================================================================
-const DEFAULT_N8N_URL = "https://consultants-breakdown-chamber-fisher.trycloudflare.com/webhook/88sphone-api";
+const DEFAULT_N8N_URL = "https://diet-research-ebooks-cutting.trycloudflare.com/webhook/88sphone-api";
 const STORE_WA = "6288263088034";
 const STORE_WA_DISPLAY = "0882-6308-8034";
 
