@@ -1,10 +1,10 @@
 // =========================================================================
-// 88SPHONE — ETALASE + ASISTEN REKOMENDASI SAW (v2)
-// Perbaikan: Hapus OWNER_FALLBACK, Fix runRecommend semua platform,
-// Mode Tamu (Guest Assistant), Fallback gambar Drive, Smart Polling Backoff,
-// WhatsApp terintegrasi (088263088034), Toast & Skeleton Loader.
+// 88SPHONE — ETALASE + ASISTEN REKOMENDASI SAW (v2.2)
+// Upgrade: Scroll lock modal/lightbox/chat, Escape berlapis, label iOS rapi,
+// Panduan Pakai terintegrasi (tanpa sticky active), toast gagal save_chat,
+// Pemisahan log n8n vs n8n-cache, indikator KPI unread, & validasi testimoni.
 // =========================================================================
-const DEFAULT_N8N_URL = "https://dodo88.app.n8n.cloud/webhook/88sphone-api";
+const DEFAULT_N8N_URL = "";
 const STORE_WA = "6288263088034";
 const STORE_WA_DISPLAY = "0882-6308-8034";
 
@@ -36,7 +36,7 @@ let catalogVersion = 0;
 
 // ---------- OPSI JENIS PERANGKAT, ANGGARAN & PROFIL ----------
 const PLATFORMS = [
-  { id: "iOS",     title: "iOS (iPhone)",  sub: "Khusus ekosistem Apple iPhone" },
+  { id: "IOS",     title: "iOS (iPhone)",  sub: "Khusus ekosistem Apple iPhone" },
   { id: "Android", title: "Android",       sub: "Samsung, Xiaomi, POCO, dan lainnya" },
   { id: "Tablet",  title: "Tablet / iPad", sub: "Layar lega untuk kuliah & kerja" },
   { id: "all",     title: "Semua Boleh",   sub: "Tampilkan semua jenis perangkat" }
@@ -86,7 +86,8 @@ const rupiah = (n) => "Rp " + Number(n || 0).toLocaleString("id-ID");
 const clock = (ts) => new Date(ts).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-const waLink = (text = "Halo 88Sphone, saya ingin tanya stok unit ready.") =>
+const mobileMq = window.matchMedia("(max-width: 768px)");
+const waLink = (text = "Halo 88Sphone, saya ingin tanya stok unit tersedia.") =>
   `https://wa.me/${STORE_WA}?text=${encodeURIComponent(text)}`;
 
 function showToast(message, type = "ok", duration = 3000) {
@@ -105,12 +106,27 @@ function csvSafeCell(v) {
   return `"${s.replace(/"/g, '""')}"`;
 }
 
+// Nilai internal tetap "IOS" agar sinkron dengan Google Sheets & n8n
 function getProductPlatform(p) {
-  const kat = String(p?.kategori || "").toLowerCase();
+  const kat = String(p?.kategori || "").trim().toLowerCase();
+  if (kat === "ios") return "IOS";
+  if (kat === "android") return "Android";
+  if (kat === "tablet") return "Tablet";
+
   const nama = String(p?.nama || "").toLowerCase();
-  if (kat.includes("tablet") || nama.includes("ipad") || nama.includes(" pad ") || nama.endsWith(" pad") || nama.includes(" tab")) return "Tablet";
-  if (kat.includes("ios") || kat.includes("iphone") || nama.includes("iphone")) return "iOS";
+  if (
+    nama.includes("ipad") ||
+    nama.includes(" pad ") ||
+    nama.endsWith(" pad") ||
+    nama.includes(" tab")
+  ) return "Tablet";
+  if (nama.includes("iphone")) return "IOS";
   return "Android";
+}
+
+// Label tampilan ramah pengguna
+function formatPlatformLabel(plat) {
+  return String(plat || "").trim().toUpperCase() === "IOS" ? "iOS" : String(plat || "");
 }
 
 function isProductReady(p) {
@@ -161,14 +177,18 @@ const saveChats = (c) => store.set(KEY_CHATS, c);
 const getGuestThread = () => store.get(KEY_GUEST_CHAT, { messages: [] });
 const saveGuestThread = (t) => store.set(KEY_GUEST_CHAT, t);
 
-// Global capturing error listener untuk fallback gambar Google Drive yang gagal dimuat
+// Global capturing error listener untuk fallback gambar Google Drive & testimoni yang gagal dimuat
 document.addEventListener("error", (e) => {
   const img = e.target;
   if (!(img instanceof HTMLImageElement)) return;
+  if (!img.getAttribute("src")) return;
   if (img.classList.contains("prod-photo")) {
-    img.remove(); // SVG ilustrasi di belakangnya otomatis terlihat
+    img.remove();
   } else if (img.id === "pdPhotoImg") {
     $("pdPhotoWrap")?.classList.add("hidden");
+  } else if (img.closest(".testi-card")) {
+    const card = img.closest(".testi-card");
+    if (card) card.style.display = "none";
   }
 }, true);
 
@@ -276,8 +296,22 @@ function hitungSAW(katalog, minB, maxB, profil, platform = "all") {
 }
 
 // =========================================================================
-// 3. NAVIGASI, JENDELA & AUTENTIKASI (TANPA BACKDOOR LOKAL)
+// 3. NAVIGASI, JENDELA, SCROLL LOCK & AUTENTIKASI
 // =========================================================================
+const cw = $("floatingChatWidget"), fab = $("chatFab");
+let scrim = null, typing = false, lastSaw = null;
+
+function syncBodyScrollLock() {
+  const hasModal = Boolean(document.querySelector(".modal-backdrop:not(.hidden)"));
+  const lb = $("testiLightbox");
+  const hasLb = Boolean(lb && !lb.classList.contains("hidden"));
+  const chatVisible = Boolean(cw && !cw.classList.contains("hidden"));
+  const hasMaxChat = chatVisible && cw.classList.contains("is-max");
+  const hasMobileChat = chatVisible && mobileMq.matches;
+  document.body.classList.toggle("is-scroll-locked", hasModal || hasLb || hasMaxChat || hasMobileChat);
+}
+window.addEventListener("resize", syncBodyScrollLock);
+
 function switchSection(id) {
   if ((id === "ownerSection" || id === "howSection") && !isOwnerLoggedIn()) return showAuth("login");
   document.querySelectorAll(".page-section").forEach((s) => s.classList.add("hidden"));
@@ -295,15 +329,40 @@ $("heroBtnAllProducts")?.addEventListener("click", () => switchSection("catalogS
 $("btnShowAllFromHome")?.addEventListener("click", () => switchSection("catalogSection"));
 $("btnGoTesti")?.addEventListener("click", () => switchSection("testiSection"));
 
-function openModal(id) { $(id)?.classList.remove("hidden"); const f = $(id)?.querySelector("input"); if (f) setTimeout(() => f.focus(), 30); }
-function closeModal(id) { $(id)?.classList.add("hidden"); }
-document.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", () => closeModal(b.dataset.close)));
-document.querySelectorAll(".modal-backdrop").forEach((m) => m.addEventListener("mousedown", (e) => { if (e.target === m) m.classList.add("hidden"); }));
-document.addEventListener("keydown", (e) => {
-  if (e.key !== "Escape") return;
-  document.querySelectorAll(".modal-backdrop:not(.hidden)").forEach((m) => m.classList.add("hidden"));
-  if (cw?.classList.contains("is-max")) setMax(false);
+// Kartu Panduan Pakai (tanpa script inline & tanpa sticky active state)
+document.querySelectorAll("#panduanPakai .guide-card").forEach((card) => {
+  card.addEventListener("click", () => {
+    card.blur();
+    const action = card.dataset.guideAction;
+    if (action === "assistant") {
+      if (isOwnerLoggedIn()) {
+        showToast("Kamu sedang masuk sebagai Pemilik. Gunakan menu Katalog untuk melihat etalase.", "warn");
+        return;
+      }
+      openChat();
+    } else if (action === "catalog") {
+      switchSection("catalogSection");
+    }
+  });
 });
+
+function openModal(id) {
+  $(id)?.classList.remove("hidden");
+  syncBodyScrollLock();
+  const f = $(id)?.querySelector("input");
+  if (f) setTimeout(() => f.focus(), 30);
+}
+function closeModal(id) {
+  $(id)?.classList.add("hidden");
+  syncBodyScrollLock();
+}
+document.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", () => closeModal(b.dataset.close)));
+document.querySelectorAll(".modal-backdrop").forEach((m) => m.addEventListener("mousedown", (e) => {
+  if (e.target === m) {
+    m.classList.add("hidden");
+    syncBodyScrollLock();
+  }
+}));
 
 // Toggle tampilkan/sembunyikan kata sandi
 document.addEventListener("click", (e) => {
@@ -313,7 +372,8 @@ document.addEventListener("click", (e) => {
   if (!inp) return;
   const show = inp.type === "password";
   inp.type = show ? "text" : "password";
-  btn.textContent = show ? "Tutup" : "Lihat";
+  btn.textContent = show ? "Sembunyikan" : "Lihat";
+  btn.setAttribute("aria-pressed", String(show));
 });
 
 function showAuth(tab = "login", customNote = "") {
@@ -392,6 +452,9 @@ $("btnLogout")?.addEventListener("click", async () => {
   const current = getSession();
   if (current?.token && N8N_URL) { try { await callN8n("logout", { token: current.token }, 10000); } catch {} }
   setSession(null);
+  activeThread = null;
+  lastSaw = null;
+  stopPolling();
   showToast("Kamu sudah keluar dari akun.", "ok");
   refreshUI();
   switchSection("homeSection");
@@ -470,7 +533,7 @@ function skeletonCards(count = 3) {
 
 function productCard(p) {
   const ready = isProductReady(p);
-  const platform = getProductPlatform(p);
+  const platformLabel = formatPlatformLabel(getProductPlatform(p));
   const art = deviceArt(p);
   const photoUrl = normalizeProductImageUrl(p.foto || p.foto_url || p.Foto_URL || "");
   const showScores = store.get(KEY_SHOW_SCORES, false);
@@ -480,7 +543,7 @@ function productCard(p) {
   return `
     <article class="prod ${ready ? "" : "sold"}" data-prod-name="${esc(p.nama)}" title="Klik untuk melihat detail & kondisi">
       <div class="prod-art" style="background:${art.bg}">
-        <span class="badge">${esc(platform)}</span>
+        <span class="badge">${esc(platformLabel)}</span>
         <span class="badge stock ${ready ? "" : "sold"}">${ready ? "Tersedia" : esc(p.status)}</span>
         <div class="prod-fallback-svg">${art.svg}</div>
         ${photoUrl ? `<img class="prod-photo" src="${esc(photoUrl)}" alt="Foto ${esc(p.nama)}" loading="lazy" referrerpolicy="no-referrer" />` : ""}
@@ -506,7 +569,7 @@ function renderFeatured() {
   const readyList = CATALOG.filter(isProductReady).slice(0, 3);
   el.innerHTML = readyList.length
     ? readyList.map(productCard).join("")
-    : `<div class="empty-state-box"><strong>Stok sedang diperbarui</strong><p>Belum ada unit ready saat ini. Hubungi admin lewat WhatsApp untuk info stok terbaru yang baru masuk.</p><a href="${waLink("Halo 88Sphone, mau tanya info unit ready terbaru.")}" target="_blank" rel="noopener noreferrer" class="btn btn-wa-solid">WhatsApp ${STORE_WA_DISPLAY}</a></div>`;
+    : `<div class="empty-state-box"><strong>Stok sedang diperbarui</strong><p>Belum ada unit tersedia saat ini. Hubungi admin lewat WhatsApp untuk info stok terbaru yang baru masuk.</p><a href="${waLink("Halo 88Sphone, mau tanya info unit tersedia terbaru.")}" target="_blank" rel="noopener noreferrer" class="btn btn-wa-solid">WhatsApp ${STORE_WA_DISPLAY}</a></div>`;
 }
 
 const filt = { kat: "all", st: "all" };
@@ -547,7 +610,7 @@ function renderAllProducts() {
   if (list.length) {
     el.innerHTML = list.map(productCard).join("");
   } else if (!CATALOG.length) {
-    el.innerHTML = `<div class="empty-state-box"><strong>Katalog belum dapat dimuat</strong><p>Peladen sedang sibuk. Coba muat ulang halaman atau hubungi kami langsung lewat WhatsApp.</p><a href="${waLink("Halo 88Sphone, saya mau tanya daftar unit ready.")}" target="_blank" rel="noopener noreferrer" class="btn btn-wa-solid">WhatsApp ${STORE_WA_DISPLAY}</a></div>`;
+    el.innerHTML = `<div class="empty-state-box"><strong>Katalog belum dapat dimuat</strong><p>Peladen sedang sibuk. Coba muat ulang halaman atau hubungi kami langsung lewat WhatsApp.</p><a href="${waLink("Halo 88Sphone, saya mau tanya daftar unit tersedia.")}" target="_blank" rel="noopener noreferrer" class="btn btn-wa-solid">WhatsApp ${STORE_WA_DISPLAY}</a></div>`;
   } else {
     el.innerHTML = `<div class="empty-state-box"><strong>Tidak ada unit yang cocok</strong><p>Coba ubah kata kunci pencarian atau reset saringan kategori/status.</p><button type="button" class="btn btn-primary" id="btnResetCatalogFilt">Reset Saringan</button></div>`;
     $("btnResetCatalogFilt")?.addEventListener("click", resetCatalogFilters);
@@ -579,7 +642,7 @@ async function askSpecificUnitInChat(unitName) {
   const found = CATALOG.find((x) => String(x.nama).toLowerCase() === String(unitName).toLowerCase());
   const ready = found ? isProductReady(found) : false;
   const replyText = found
-    ? `Halo kak! Ini detail lengkap untuk **${found.nama}**:\n\n• Jenis: **${getProductPlatform(found)}**\n• Status: **${ready ? "✅ TERSEDIA" : found.status.toUpperCase()}**\n• Harga: **${rupiah(found.harga)}**\n• Ringkasan: ${found.spek || "-"}\n\n**Deskripsi & Kondisi Unit:**\n${found.deskripsi || found.spek || "Unit mulus siap pakai."}\n\nMau booking atau COD area Medan? Balas di bawah (setelah masuk) atau langsung WhatsApp **${STORE_WA_DISPLAY}** ya! 😊`
+    ? `Halo kak! Ini detail lengkap untuk **${found.nama}**:\n\n• Jenis: **${formatPlatformLabel(getProductPlatform(found))}**\n• Status: **${ready ? "✅ TERSEDIA" : found.status.toUpperCase()}**\n• Harga: **${rupiah(found.harga)}**\n• Ringkasan: ${found.spek || "-"}\n\n**Deskripsi & Kondisi Unit:**\n${found.deskripsi || found.spek || "Unit mulus siap pakai."}\n\nMau booking atau COD area Medan? Balas di bawah (setelah masuk) atau langsung WhatsApp **${STORE_WA_DISPLAY}** ya! 😊`
     : `Detail untuk **${unitName}** belum ditemukan di katalog saat ini.`;
 
   if (u && u.role === "buyer") {
@@ -606,7 +669,7 @@ document.addEventListener("click", (e) => {
   if (cardOrDet && cardOrDet.dataset.prodName) {
     const p = CATALOG.find((x) => x.nama === cardOrDet.dataset.prodName);
     if (!p) return;
-    $("pdKat").textContent = getProductPlatform(p);
+    $("pdKat").textContent = formatPlatformLabel(getProductPlatform(p));
     const ready = isProductReady(p);
     $("pdStatus").textContent = ready ? "Tersedia" : p.status;
     $("pdStatus").className = "badge stock static " + (ready ? "" : "sold");
@@ -633,13 +696,14 @@ document.addEventListener("click", (e) => {
 });
 
 $("pdPhotoImg")?.addEventListener("click", () => {
-  const src = $("pdPhotoImg").src;
+  const src = $("pdPhotoImg").getAttribute("src");
   if (!src) return;
   $("lbImage").src = src;
   $("lbCaption").textContent = $("pdTitle").textContent || "Foto Unit";
   $("lbPrev")?.classList.add("hidden");
   $("lbNext")?.classList.add("hidden");
   $("testiLightbox")?.classList.remove("hidden");
+  syncBodyScrollLock();
 });
 
 $("pdAskBotBtn")?.addEventListener("click", () => {
@@ -670,11 +734,8 @@ function renderHow() {
 }
 
 // =========================================================================
-// 6. ASISTEN OBROLAN (MENDUKUNG MODE TAMU & PEMBELI LOGIN!)
+// 6. ASISTEN OBROLAN (MODE TAMU & PEMBELI LOGIN)
 // =========================================================================
-const cw = $("floatingChatWidget"), fab = $("chatFab");
-let scrim = null, typing = false, lastSaw = null;
-
 function getThread(user) {
   const chats = getChats();
   if (!chats[user.email]) { chats[user.email] = { buyerEmail: user.email, buyerName: user.name, messages: [] }; saveChats(chats); }
@@ -697,12 +758,16 @@ async function flushChatSendQueue() {
   try {
     while (chatSendQueue.length > 0) {
       const item = chatSendQueue[0];
+      let sent = false;
       for (let a = 1; a <= 2; a++) {
         const res = await callN8n("save_chat", item.payload, 12000);
-        if (res?.data?.status === "ok") break;
+        if (res?.data?.status === "ok") { sent = true; break; }
         if (a < 2) await sleep(600);
       }
       chatSendQueue.shift();
+      if (!sent) {
+        showToast("Pesan gagal tersimpan ke peladen. Coba kirim ulang atau lanjut via WhatsApp.", "err", 4500);
+      }
     }
   } finally { isFlushingSendQueue = false; }
 }
@@ -782,7 +847,7 @@ function initAssistantFlow(force = false) {
 }
 
 function recCard(u, i) {
-  const waMsg = `Halo 88Sphone, saya tertarik dengan ${u.nama} (${rupiah(u.harga)}) dari hasil rekomendasi asisten di web. Apakah masih ready & bisa COD Medan?`;
+  const waMsg = `Halo 88Sphone, saya tertarik dengan ${u.nama} (${rupiah(u.harga)}) dari hasil rekomendasi asisten di web. Apakah masih tersedia & bisa COD Medan?`;
   const rankLabel = i === 0 ? "🥇 Terbaik #1" : i === 1 ? "🥈 Terbaik #2" : "🥉 Terbaik #3";
   return `
     <div class="rec ${i === 0 ? "top1" : ""}">
@@ -790,7 +855,7 @@ function recCard(u, i) {
         <div><span class="rank">${rankLabel}</span><div class="rec-name">${esc(u.nama)}</div></div>
         <div class="rec-price">${rupiah(u.harga)}</div>
       </div>
-      <div class="rec-spec">${esc(getProductPlatform(u))} · ${esc(u.spek)}</div>
+      <div class="rec-spec">${esc(formatPlatformLabel(getProductPlatform(u)))} · ${esc(u.spek)}</div>
       <div class="rec-foot">
         <button type="button" class="btn-ask" data-unit="${esc(u.nama)}" data-price="${rupiah(u.harga)}">Chat Penjual</button>
         <a href="${waLink(waMsg)}" target="_blank" rel="noopener noreferrer" class="btn-ask wa">WhatsApp</a>
@@ -818,7 +883,7 @@ function bubbleHTML(m, idx) {
     wide = "wide";
     if (m.unitName) {
       const waMsg = `Halo 88Sphone, saya mau tanya lebih lanjut unit ${m.unitName}${m.unitPrice ? ` (${m.unitPrice})` : ""}.`;
-      extra = `<div class="rec-foot" style="margin-top:10px;"><a href="${waLink(waMsg)}" target="_blank" rel="noopener noreferrer" class="btn-ask wa">Lanjut WhatsApp</a></div>`;
+      extra = `<div class="rec-foot unit-info-foot"><a href="${waLink(waMsg)}" target="_blank" rel="noopener noreferrer" class="btn-ask wa">Lanjut WhatsApp</a></div>`;
     }
   }
   return `<div class="msg ${cls}"><div class="av">${av}</div><div class="bubble ${wide}"><span class="who">${esc(m.name || "")}</span><div>${rich(m.text)}</div>${extra}<span class="time">${clock(m.ts)}</span></div></div>`;
@@ -940,17 +1005,17 @@ $("buyerChatFeed")?.addEventListener("click", async (e) => {
   }
 });
 
-// FIX: runRecommend() kini SELALU memanggil n8n untuk SEMUA filter platform (iOS/Android/Tablet/all)
-// dan menyertakan catalogVersion di cache key agar tidak pernah menampilkan data basi.
+// Cache hanya untuk hasil n8n, dan log diberi mode "n8n-cache" agar rata-rata n8n asli tidak bias
 const sawMemoCache = new Map();
 async function runRecommend(b, p, platform = "all") {
   const t0 = performance.now();
   const normPlat = String(platform || "all").toLowerCase();
   const cacheKey = `v${catalogVersion}_${normPlat}_${b.min}_${b.max}_${p.id}`;
-  let saw = null, source = "lokal";
+  let saw = null, source = "lokal", isCacheHit = false;
   if (sawMemoCache.has(cacheKey)) {
     saw = JSON.parse(JSON.stringify(sawMemoCache.get(cacheKey)));
-    source = saw.source || "n8n";
+    source = "n8n-cache";
+    isCacheHit = true;
   } else {
     if (backendState === "online") {
       const r = await callN8n("recommend", {
@@ -966,12 +1031,26 @@ async function runRecommend(b, p, platform = "all") {
     }
     if (!saw) saw = hitungSAW(CATALOG, b.min, b.max, p.id, normPlat);
     saw.source = source;
-    sawMemoCache.set(cacheKey, JSON.parse(JSON.stringify(saw)));
+    if (source === "n8n") {
+      sawMemoCache.set(cacheKey, JSON.parse(JSON.stringify(saw)));
+    }
   }
   const ms = performance.now() - t0;
-  saw.source = source; saw.msShown = ms < 10 ? ms.toFixed(1) : Math.round(ms); saw.budgetTitle = b.title;
+  saw.source = source;
+  saw.cacheHit = isCacheHit;
+  saw.msShown = ms < 10 ? ms.toFixed(1) : Math.round(ms);
+  saw.budgetTitle = b.title;
   const log = store.get(KEY_LOG, []);
-  log.push({ waktu: new Date().toISOString(), mode: source, platform: normPlat, anggaran: b.id, profil: p.id, ms: Number(ms.toFixed(2)), kandidat: saw.totalKandidat });
+  log.push({
+    waktu: new Date().toISOString(),
+    mode: source,
+    cache_hit: isCacheHit,
+    platform: normPlat,
+    anggaran: b.id,
+    profil: p.id,
+    ms: Number(ms.toFixed(2)),
+    kandidat: saw.totalKandidat
+  });
   store.set(KEY_LOG, log.slice(-500));
   return saw;
 }
@@ -995,6 +1074,7 @@ function openChat() {
   if (isOwnerLoggedIn()) { switchSection("ownerSection"); return; }
   cw.classList.remove("hidden");
   fab.classList.add("hidden");
+  syncBodyScrollLock();
   initAssistantFlow(false);
   if (backendState === "online" && getSession()?.role === "buyer") startPolling(true);
   setTimeout(() => { const f = $("buyerChatFeed"); if (f) f.scrollTop = f.scrollHeight; }, 30);
@@ -1003,11 +1083,18 @@ function minimizeChat() {
   setMax(false);
   cw.classList.add("hidden");
   if (!isOwnerLoggedIn()) fab.classList.remove("hidden");
+  syncBodyScrollLock();
 }
 function setMax(on) {
   cw.classList.toggle("is-max", on);
-  if (on && !scrim) { scrim = document.createElement("div"); scrim.className = "scrim"; scrim.addEventListener("click", () => setMax(false)); document.body.appendChild(scrim); }
+  if (on && !scrim) {
+    scrim = document.createElement("div");
+    scrim.className = "scrim";
+    scrim.addEventListener("click", () => setMax(false));
+    document.body.appendChild(scrim);
+  }
   if (!on && scrim) { scrim.remove(); scrim = null; }
+  syncBodyScrollLock();
   renderSide();
 }
 fab?.addEventListener("click", openChat);
@@ -1057,6 +1144,7 @@ function updateOwnerKpis() {
   if ($("kpiReadyProd")) $("kpiReadyProd").textContent = String(ready);
   if ($("kpiSoldProd")) $("kpiSoldProd").textContent = String(sold);
   if ($("kpiUnreadChat")) $("kpiUnreadChat").textContent = String(unread);
+  $("kpiUnreadCard")?.classList.toggle("has-unread", unread > 0);
   if ($("ownerUnreadBadge")) {
     $("ownerUnreadBadge").textContent = unread;
     $("ownerUnreadBadge").classList.toggle("hidden", !unread);
@@ -1115,7 +1203,7 @@ $("ownerCanned")?.addEventListener("click", (e) => {
   $("ownerReplyInput").value = b.dataset.t; $("ownerReplyInput").focus();
 });
 
-// Smart Polling Backoff (hemat kuota Google Sheets API!)
+// Smart Polling Backoff (hemat kuota Google Sheets API)
 const POLL_BASE_MS = 8000;
 const POLL_MAX_MS = 20000;
 let pollTimer = null, isPullingChats = false, pollDelayMs = POLL_BASE_MS;
@@ -1227,10 +1315,10 @@ function renderOwnerStock() {
       <tr>
         <td>
           <strong>${esc(p.nama)}</strong>
-          ${hasFoto ? `<br><small style="color:var(--leaf-d);font-weight:700;">✓ Foto Drive aktif</small>` : ""}
+          ${hasFoto ? `<br><small class="stock-foto-ok">✓ Foto Drive aktif</small>` : ""}
           <br><small class="muted">${esc(p.spek)}</small>
         </td>
-        <td><span class="badge static">${esc(getProductPlatform(p))}</span></td>
+        <td><span class="badge static">${esc(formatPlatformLabel(getProductPlatform(p)))}</span></td>
         <td class="num"><strong>${rupiah(p.harga)}</strong></td>
         <td>
           <div class="saw-pills">
@@ -1327,9 +1415,16 @@ function renderOwnerN8nTab() {
   if ($("ownerN8nUrl")) $("ownerN8nUrl").value = N8N_URL;
   if ($("chkShowScoresBuyer")) $("chkShowScoresBuyer").checked = Boolean(store.get(KEY_SHOW_SCORES, false));
   const log = store.get(KEY_LOG, []);
-  const avg = (m) => { const a = log.filter((x) => x.mode === m); return a.length ? `${(a.reduce((s, x) => s + x.ms, 0) / a.length).toFixed(2)} ms (${a.length}x)` : "belum ada data"; };
+  const avg = (m) => {
+    const a = log.filter((x) => x.mode === m);
+    return a.length ? `${(a.reduce((s, x) => s + x.ms, 0) / a.length).toFixed(2)} ms (${a.length}x)` : "belum ada data";
+  };
   if ($("ownerLogSummary")) {
-    $("ownerLogSummary").innerHTML = `<div>• Total pengujian: <strong>${log.length} kali</strong></div><div>• Rata-rata n8n: <strong>${avg("n8n")}</strong></div><div>• Rata-rata Cadangan Lokal: <strong>${avg("lokal")}</strong></div>`;
+    $("ownerLogSummary").innerHTML =
+      `<div>• Total pengujian: <strong>${log.length} kali</strong></div>` +
+      `<div>• Rata-rata n8n (panggilan langsung): <strong>${avg("n8n")}</strong></div>` +
+      `<div>• Rata-rata n8n (cache memori): <strong>${avg("n8n-cache")}</strong></div>` +
+      `<div>• Rata-rata Cadangan Lokal: <strong>${avg("lokal")}</strong></div>`;
   }
 }
 
@@ -1353,8 +1448,8 @@ $("ownerN8nInlineForm")?.addEventListener("submit", async (e) => {
 $("ownerExportLogCsv")?.addEventListener("click", () => {
   const log = store.get(KEY_LOG, []);
   if (!log.length) return showToast("Belum ada catatan pengukuran untuk diunduh.", "warn");
-  const csv = "waktu,mode,jenis_perangkat,anggaran,profil,ms,kandidat\n" +
-    log.map((x) => [x.waktu, x.mode, x.platform || "all", x.anggaran, x.profil, x.ms, x.kandidat].join(",")).join("\n");
+  const csv = "waktu,mode,cache_hit,jenis_perangkat,anggaran,profil,ms,kandidat\n" +
+    log.map((x) => [x.waktu, x.mode, Boolean(x.cache_hit), x.platform || "all", x.anggaran, x.profil, x.ms, x.kandidat].join(",")).join("\n");
   const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
   const a = document.createElement("a"); a.href = url; a.download = "waktu-respons-88sphone.csv"; a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
@@ -1368,6 +1463,10 @@ $("chkShowScoresBuyer")?.addEventListener("change", (e) => { store.set(KEY_SHOW_
 const TESTI_APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzg2in0ou1XkZcx6yAuLfeAdJ1m-97u-Sv4RYUis5pkwAIhrE5OvfYra3OseG4cJ5Kk/exec";
 let TESTI_ITEMS = [], lbIndex = 0, isLoadingTesti = false, testiLoadedOnce = false;
 
+function isSafeHttpsUrl(raw) {
+  try { return new URL(String(raw || "").trim()).protocol === "https:"; } catch { return false; }
+}
+
 function openLightbox(idx) {
   if (!TESTI_ITEMS.length) return;
   $("lbPrev")?.classList.remove("hidden");
@@ -1376,32 +1475,52 @@ function openLightbox(idx) {
   $("lbImage").src = TESTI_ITEMS[lbIndex].photo;
   $("lbCaption").textContent = `Dokumentasi transaksi #${lbIndex + 1} dari ${TESTI_ITEMS.length}`;
   $("testiLightbox")?.classList.remove("hidden");
+  syncBodyScrollLock();
 }
-const closeLightbox = () => $("testiLightbox")?.classList.add("hidden");
+const closeLightbox = () => {
+  $("testiLightbox")?.classList.add("hidden");
+  syncBodyScrollLock();
+};
 $("lbClose")?.addEventListener("click", closeLightbox);
 $("lbPrev")?.addEventListener("click", () => openLightbox(lbIndex - 1));
 $("lbNext")?.addEventListener("click", () => openLightbox(lbIndex + 1));
 $("testiLightbox")?.addEventListener("click", (e) => { if (e.target.id === "testiLightbox") closeLightbox(); });
+
+// Penanganan keyboard terpusat (lightbox prioritas di atas modal)
 document.addEventListener("keydown", (e) => {
   const lb = $("testiLightbox");
-  if (!lb || lb.classList.contains("hidden")) return;
-  if (e.key === "Escape") closeLightbox();
-  if (e.key === "ArrowLeft" && !$("lbPrev")?.classList.contains("hidden")) openLightbox(lbIndex - 1);
-  if (e.key === "ArrowRight" && !$("lbNext")?.classList.contains("hidden")) openLightbox(lbIndex + 1);
+  const lbOpen = Boolean(lb && !lb.classList.contains("hidden"));
+  if (lbOpen) {
+    if (e.key === "Escape") { closeLightbox(); return; }
+    if (e.key === "ArrowLeft" && !$("lbPrev")?.classList.contains("hidden")) openLightbox(lbIndex - 1);
+    if (e.key === "ArrowRight" && !$("lbNext")?.classList.contains("hidden")) openLightbox(lbIndex + 1);
+    return;
+  }
+  if (e.key !== "Escape") return;
+  const openModals = document.querySelectorAll(".modal-backdrop:not(.hidden)");
+  if (openModals.length) {
+    openModals.forEach((m) => m.classList.add("hidden"));
+    syncBodyScrollLock();
+    return;
+  }
+  if (cw?.classList.contains("is-max")) setMax(false);
 });
 
 async function loadTestimoniFromAppsScript(force = false) {
-  if (isLoadingTesti || (!force && testiLoadedOnce)) return;
+  if (isLoadingTesti || (!force && testiLoadedOnce)) return testiLoadedOnce;
   isLoadingTesti = true;
   renderTestimoni();
+  let ok = false;
   try {
     const res = await fetch(TESTI_APPS_SCRIPT_URL);
+    if (!res.ok) throw new Error("HTTP " + res.status);
     const data = await res.json();
     if (data && Array.isArray(data.testimoni)) {
       TESTI_ITEMS = data.testimoni
-        .filter((t) => t?.photo)
+        .filter((t) => isSafeHttpsUrl(t?.photo))
         .map((t) => ({ id: t.id || "", photo: String(t.photo).trim() }));
       testiLoadedOnce = true;
+      ok = true;
     }
   } catch (err) {
     console.warn("Gagal memuat testimoni:", err);
@@ -1409,6 +1528,7 @@ async function loadTestimoniFromAppsScript(force = false) {
     isLoadingTesti = false;
     renderTestimoni();
   }
+  return ok;
 }
 
 $("ownerTestiFolderForm")?.addEventListener("submit", async (e) => {
@@ -1416,9 +1536,14 @@ $("ownerTestiFolderForm")?.addEventListener("submit", async (e) => {
   if (!isOwnerLoggedIn()) return;
   const msg = $("ownerTestiFolderMsg");
   msg.className = "form-msg"; msg.textContent = "Menyegarkan foto testimoni dari Google Drive...";
-  await loadTestimoniFromAppsScript(true);
-  msg.className = "form-msg ok"; msg.textContent = `Berhasil! ${TESTI_ITEMS.length} foto testimoni dimuat.`;
-  showToast(`Galeri testimoni diperbarui (${TESTI_ITEMS.length} foto).`, "ok");
+  const ok = await loadTestimoniFromAppsScript(true);
+  if (ok) {
+    msg.className = "form-msg ok"; msg.textContent = `Berhasil! ${TESTI_ITEMS.length} foto testimoni dimuat.`;
+    showToast(`Galeri testimoni diperbarui (${TESTI_ITEMS.length} foto).`, "ok");
+  } else {
+    msg.className = "form-msg err"; msg.textContent = "Gagal memuat foto testimoni. Periksa koneksi atau Apps Script.";
+    showToast("Gagal menyegarkan galeri testimoni.", "err");
+  }
 });
 
 const renderTestiCard = (t, i) => `
@@ -1461,15 +1586,15 @@ function renderTestimoni() {
 // =========================================================================
 async function playDemo() {
   const feed = $("demoFeed"); if (!feed) return;
-  const bot = (html) => `<div class="msg bot"><div class="bubble" style="font-size:.79rem;padding:8px 11px">${html}</div></div>`;
-  const me = (t) => `<div class="msg me"><div class="bubble" style="font-size:.79rem;padding:8px 11px">${t}</div></div>`;
-  const chipsHTML = (a, pick) => `<div class="choices" style="gap:5px">${a.map((x) => `<span class="choice ${x === pick ? "chosen" : ""}" style="padding:6px 10px;font-size:.73rem;${x === pick ? "" : "opacity:.68"}"><strong style="font-size:.77rem">${x}</strong></span>`).join("")}</div>`;
+  const bot = (html) => `<div class="msg bot"><div class="bubble">${html}</div></div>`;
+  const me = (t) => `<div class="msg me"><div class="bubble">${t}</div></div>`;
+  const chipsHTML = (a, pick) => `<div class="choices">${a.map((x) => `<span class="choice ${x === pick ? "chosen" : ""}"><strong>${x}</strong></span>`).join("")}</div>`;
   const steps = [
     bot(`Halo! <strong>Kamu mencari perangkat apa?</strong>${chipsHTML(["iOS (iPhone)", "Android", "Tablet / iPad"], "Android")}`),
     me("Saya mencari Android"),
     bot(`<strong>Berapa anggaranmu?</strong>${chipsHTML(["Rp 2,0 – 3,5 juta", "Rp 3,5 – 4,5 juta", "Rp 4,5 – 6,0 juta"], "Rp 3,5 – 4,5 juta")}`),
     me("Anggaran saya Rp 3,5 – 4,5 juta"),
-    bot(`Ini <strong>Pilihan Terbaik #1 Android</strong> untukmu.<div class="rec top1" style="margin-top:8px;padding:9px"><div class="rec-head"><div><span class="rank">Terbaik #1</span><div class="rec-name" style="font-size:.82rem">Redmi Note 13 Pro 5G</div></div><div class="rec-price" style="font-size:.8rem">Rp 4.199.000</div></div><div class="rec-spec" style="font-size:.71rem;margin:3px 0 0">Android · Kamera 200MP OIS, AMOLED 120Hz</div></div>`)
+    bot(`Ini <strong>Pilihan Terbaik #1 Android</strong> untukmu.<div class="rec top1"><div class="rec-head"><div><span class="rank">Terbaik #1</span><div class="rec-name">Redmi Note 13 Pro 5G</div></div><div class="rec-price">Rp 4.199.000</div></div><div class="rec-spec">Android · Kamera 200MP OIS, AMOLED 120Hz</div></div>`)
   ];
   if (reduceMotion) { feed.innerHTML = steps.join(""); return; }
   for (const d of [450, 1100, 950, 1100, 1200]) {
@@ -1495,11 +1620,12 @@ function refreshUI(openChatNow = false) {
     $("navHowBtn")?.classList.add("hidden");
     $("btnOpenAuth")?.classList.remove("hidden");
     cw?.classList.add("hidden");
-    fab?.classList.remove("hidden"); // FAB selalu tersedia untuk tamu!
+    fab?.classList.remove("hidden");
     setMax(false);
     if (heroBtn) heroBtn.querySelector("span").textContent = "Coba Asisten Gratis";
     stopPolling();
     updateFabBadge();
+    syncBodyScrollLock();
     return;
   }
   $("navUserBadge").classList.remove("hidden");
@@ -1512,6 +1638,7 @@ function refreshUI(openChatNow = false) {
     $("navHowBtn")?.classList.remove("hidden");
     cw?.classList.add("hidden");
     fab?.classList.add("hidden");
+    setMax(false);
     if (heroBtn) heroBtn.querySelector("span").textContent = "Buka Dasbor Pemilik";
     switchSection("ownerSection");
     updateOwnerKpis();
@@ -1525,6 +1652,7 @@ function refreshUI(openChatNow = false) {
     updateFabBadge();
     pullChats();
   }
+  syncBodyScrollLock();
 }
 
 document.addEventListener("visibilitychange", () => {
